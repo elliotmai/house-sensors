@@ -524,7 +524,7 @@ const Stats = ({ sensorConfig, latest }) => {
                 {outdoor && (
                   <Box>
                     {recs.length > 0 && <Divider sx={{ my: 1.5 }} />}
-                    <Rec label="Outdoor" color="grey" hi={outdoor.max} lo={outdoor.min} />
+                    <Rec label="Outdoor" color="gray" hi={outdoor.max} lo={outdoor.min} />
                   </Box>
                 )}
               </>

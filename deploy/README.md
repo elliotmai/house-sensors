@@ -189,7 +189,7 @@ It runs from two places:
 
 - **automatically**, when the watchdog sees no sensor data and no 433MHz traffic
   at all for ~30 minutes. Only if the whole ladder fails does it fall back to the
-  old behaviour of exiting so systemd restarts the service.
+  old behavior of exiting so systemd restarts the service.
 - **on demand**, from **Settings → Device → Reset Receiver (USB)** in the app.
   The Pi picks the request up once per cycle and writes back which rung worked;
   the dashboard shows that text.
@@ -267,7 +267,7 @@ sudo install -m 0755 -o root -g root \
 `pi-files/ha_publisher.py` publishes each cycle's readings to an MQTT broker so
 Home Assistant can pick them up. It is an extra destination only: Firebase and
 the dashboard are untouched, and **nothing happens until you create a config
-file on the Pi**, so deploying it changes no behaviour.
+file on the Pi**, so deploying it changes no behavior.
 
 What Home Assistant gets: one entity per sensor (each DS18B20 and each 433MHz
 sensor by name), created automatically through MQTT discovery. The outside

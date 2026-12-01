@@ -244,7 +244,7 @@ def main():
     # --- failure handling ---
     refusing = FakeBroker(connack_code=5)
     ok, why = ha.publish(dict(cfg, port=refusing.port), [('t', 'p', False)])
-    check('a refused login is reported, not raised ("%s")' % why, (not ok) and 'not authorised' in why)
+    check('a refused login is reported, not raised ("%s")' % why, (not ok) and 'not authorized' in why)
     refusing.close()
 
     closed = socket.socket()

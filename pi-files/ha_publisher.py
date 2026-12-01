@@ -287,9 +287,9 @@ def publish(cfg, messages, client_id='pool-heater-monitor', pause_after=None, pa
         connack = _recv_exact(sock, 4)
         if connack[0] != 0x20 or connack[3] != 0:
             codes = {1: 'bad protocol', 2: 'client id rejected', 3: 'broker unavailable',
-                     4: 'bad username or password', 5: 'not authorised'}
+                     4: 'bad username or password', 5: 'not authorized'}
             return False, 'broker refused the connection (%s)' % codes.get(connack[3], connack[3])
-        # QoS 1, one message at a time, waiting for each acknowledgement before
+        # QoS 1, one message at a time, waiting for each acknowledgment before
         # sending the next. With QoS 0 the broker is never obliged to tell us
         # anything, and a broker that handles a DISCONNECT ahead of messages
         # still queued behind it would drop them with no sign on our side;
