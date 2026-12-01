@@ -234,7 +234,7 @@ const Trends = ({ latest, historical, onRangeChange }) => {
             onClick={() => toggleLine('outdoor_temp')}
             icon={visibleLines['outdoor_temp'] ? <Visibility sx={{ fontSize: 16 }} /> : <VisibilityOff sx={{ fontSize: 16 }} />}
             sx={{
-              backgroundColor: visibleLines['outdoor_temp'] ? 'grey' : '#e0e0e0',
+              backgroundColor: visibleLines['outdoor_temp'] ? 'gray' : '#e0e0e0',
               color: visibleLines['outdoor_temp'] ? 'white' : '#8e8e93',
               fontWeight: 600, fontSize: '11px', height: '28px',
               '& .MuiChip-icon': { color: visibleLines['outdoor_temp'] ? 'white' : '#8e8e93' },
@@ -268,7 +268,7 @@ const Trends = ({ latest, historical, onRangeChange }) => {
                     )
                   )}
                   {visibleLines['outdoor_temp'] && hasOutdoorData && (
-                    <Line type="monotone" dataKey="outdoor_temp" stroke="grey" strokeWidth={2} strokeDasharray="5 5" name="Outdoor Temp" dot={false} connectNulls />
+                    <Line type="monotone" dataKey="outdoor_temp" stroke="gray" strokeWidth={2} strokeDasharray="5 5" name="Outdoor Temp" dot={false} connectNulls />
                   )}
                 </LineChart>
               </ResponsiveContainer>
