@@ -157,6 +157,8 @@ function App() {
         }}
       >
         <Toolbar sx={{ minHeight: '44px !important', py: 0 }}>
+          {/* Inside Hive: Hive's button goes here and Hive drops its own bar (hive-chrome.js, loaded in index.html). */}
+          <span data-hive-slot hidden style={{ marginRight: '10px' }} />
           <img
             src={logo}
             alt="Temperature Monitor"
