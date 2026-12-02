@@ -6,7 +6,9 @@ import {
   Typography,
   BottomNavigation,
   BottomNavigationAction,
-  Alert
+  Alert,
+  ButtonBase,
+  useMediaQuery
 } from '@mui/material';
 import {
   Home,
@@ -29,6 +31,20 @@ import logo from './house-weather-logo-minimal.svg';
 import './App.css';
 
 /** "3 days" / "4 hours" / "25 minutes" — for how long sensors have been quiet. */
+// The five screens, in order (the tab index is the position here).
+const TABS = [
+  { label: 'Overview', Icon: Home },
+  { label: 'Trends', Icon: ShowChart },
+  { label: 'Stats', Icon: Insights },
+  { label: 'Logs', Icon: ListAlt },
+  { label: 'Settings', Icon: SettingsIcon },
+];
+
+// From 1024px (laptops, landscape tablets) a side rail replaces the top bar
+// and bottom tabs. Inside Hive this is the frame's width, so half of a split
+// view keeps the phone layout.
+const RAIL = 232;
+
 const formatSilence = (seconds) => {
   const days = Math.floor(seconds / 86400);
   if (days >= 1) return `${days} day${days === 1 ? '' : 's'}`;
@@ -38,6 +54,7 @@ const formatSilence = (seconds) => {
 };
 
 function App() {
+  const wide = useMediaQuery('(min-width:1024px)');
   const [currentTab, setCurrentTab] = useState(0);
   const [chartFocus, setChartFocus] = useState(null); // the reading an Overview card opened
   const [range, setRange] = useState('7d');
@@ -147,8 +164,67 @@ function App() {
   }
 
   return (
-    <Box sx={{ pb: 8 }}>
+    <Box sx={{ pb: wide ? 0 : 8 }}>
+      {wide && (
+        <Box
+          component="nav"
+          aria-label="Primary"
+          sx={{
+            position: 'fixed',
+            top: 0,
+            bottom: 0,
+            left: 0,
+            width: RAIL,
+            zIndex: 1100,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 0.5,
+            px: 1.5,
+            pt: 'calc(var(--safe-top, 0px) + 20px)',
+            bgcolor: '#f2f2f7',
+            borderRight: '1px solid rgba(0, 0, 0, 0.08)',
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1, pb: 3 }}>
+            {/* Inside Hive: Hive's button goes here on wide screens (the top bar, and its slot, are not shown). */}
+            <span data-hive-slot hidden style={{ marginRight: '2px' }} />
+            <img src={logo} alt="" style={{ height: 30, width: 30 }} />
+            <Typography sx={{ fontSize: '19px', fontWeight: 700, letterSpacing: '-0.5px', color: '#1c1c1e' }}>
+              House Sensors
+            </Typography>
+          </Box>
+          {TABS.map(({ label, Icon }, i) => {
+            const active = currentTab === i;
+            return (
+              <ButtonBase
+                key={label}
+                onClick={() => { setChartFocus(null); setCurrentTab(i); }}
+                aria-current={active ? 'page' : undefined}
+                sx={{
+                  justifyContent: 'flex-start',
+                  gap: 1.5,
+                  px: 1.5,
+                  minHeight: 44,
+                  borderRadius: '10px',
+                  fontSize: '15px',
+                  fontWeight: active ? 600 : 500,
+                  color: active ? '#fff' : '#3a3a3c',
+                  bgcolor: active ? '#007aff' : 'transparent',
+                  transition: 'background-color 0.15s ease',
+                  '&:hover': { bgcolor: active ? '#007aff' : 'rgba(0, 0, 0, 0.05)' },
+                  '&.Mui-focusVisible': { outline: '2px solid #007aff', outlineOffset: 2 },
+                }}
+              >
+                <Icon sx={{ fontSize: 21 }} />
+                {label}
+              </ButtonBase>
+            );
+          })}
+        </Box>
+      )}
+
       {/* Status Bar */}
+      {!wide && (
       <AppBar
         position="fixed"
         sx={{
@@ -184,9 +260,13 @@ function App() {
           </Typography>
         </Toolbar>
       </AppBar>
+      )}
 
       {/* Content Area */}
-      <Box sx={{ mt: '44px', minHeight: 'calc(100vh - 124px)' }}>
+      <Box sx={wide
+        ? { ml: `${RAIL}px`, pt: 2, minHeight: '100vh', display: 'flex', flexDirection: 'column' }
+        : { mt: '44px', minHeight: 'calc(100vh - 124px)' }}
+      >
         {error && (
           <Box sx={{ p: 2 }}>
             <Alert severity="error">{error}</Alert>
@@ -242,6 +322,7 @@ function App() {
       </Box>
 
       {/* Bottom Tab Bar */}
+      {!wide && (
       <BottomNavigation
         value={currentTab}
         onChange={(event, newValue) => { setChartFocus(null); setCurrentTab(newValue); }}
@@ -294,6 +375,7 @@ function App() {
           icon={<SettingsIcon />}
         />
       </BottomNavigation>
+      )}
 
       <WhatsNew />
     </Box>

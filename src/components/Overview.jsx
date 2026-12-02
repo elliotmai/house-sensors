@@ -39,8 +39,9 @@ const SensorCard = ({ name, value, config, onOpen, onDragStart, onDragEnd, onDra
       opacity: isDragging ? 0.5 : 1,
       transition: 'opacity 0.2s ease, transform 0.2s ease',
       position: 'relative',
-      width: '150px',
-      height: '100px',
+      width: { xs: '150px', md: '100%' },
+      height: { xs: '100px', md: '128px' },
+      borderLeft: { md: `4px solid ${config.color || '#007aff'}` },
       display: 'flex',
       flexDirection: 'column',
       touchAction: 'none',
@@ -103,7 +104,7 @@ const SensorCard = ({ name, value, config, onOpen, onDragStart, onDragEnd, onDra
       <Typography
         variant="h3"
         sx={{
-          fontSize: '32px',
+          fontSize: { xs: '32px', md: '42px' },
           fontWeight: 700,
           color: '#1c1c1e',
           letterSpacing: '-1px'
@@ -372,7 +373,18 @@ const Overview = ({ latest, weather, onOpenChart = () => {} }) => {
   });
 
   return (
-    <Box sx={{ p: 2, maxWidth: '800px', mx: 'auto' }}>
+    <Box sx={{
+      p: { xs: 2, md: 4 },
+      maxWidth: { xs: '800px', md: '1280px' },
+      width: '100%',
+      boxSizing: 'border-box',
+      mx: 'auto',
+      // Laptops: sensors and weather side by side.
+      display: { lg: 'grid' },
+      gridTemplateColumns: { lg: 'minmax(0, 2fr) minmax(0, 1fr)' },
+      columnGap: 3,
+      alignItems: 'start',
+    }}>
       {/* Temperature Sensors */}
       {orderedSensors.length > 0 ? (
         <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)' }}>
@@ -420,8 +432,9 @@ const Overview = ({ latest, weather, onOpenChart = () => {} }) => {
             </Box>
             <Box
               sx={{
-                display: 'flex',
+                display: { xs: 'flex', md: 'grid' },
                 flexWrap: 'wrap',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))',
                 gap: 2,
                 justifyContent: 'center'
               }}
@@ -507,6 +520,7 @@ const Overview = ({ latest, weather, onOpenChart = () => {} }) => {
       <Typography
         variant="caption"
         sx={{
+          gridColumn: '1 / -1',
           textAlign: 'center',
           fontSize: '11px',
           color: '#8e8e93',

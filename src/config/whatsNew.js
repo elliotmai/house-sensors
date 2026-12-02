@@ -18,6 +18,8 @@ export const WHATS_NEW = [
       '🏠 The app is now called House Sensors, at sensors.flyingdoublemranch.com. The old pool address and bookmarks still bring you here.',
       '📈 Tap a temperature card on Overview to open its chart in Trends, showing just that reading next to the outdoor temperature. Dragging still rearranges the cards.',
       '🔕 Phone alerts for a sensor going quiet now only come from sensors you have switched on. A sensor you turned off in Settings stays silent, and so does an old one switched back on that never started reporting.',
+      '🏠 Inside Hive, the app now shows one header instead of two. The Hive button sits at the left of the top bar: tap it to go back to Hive’s home screen, or hold it (right-click on a laptop) for Hive’s menu.',
+      '🖥️ On a laptop or a landscape tablet, a side menu replaces the bottom tabs and the sensor cards grow into a grid beside the weather.',
     ],
   },
   {
