@@ -27,7 +27,7 @@ const RANGE_NOTE = {
   '1y': 'daily averages',
 };
 
-const Trends = ({ latest, historical, onRangeChange }) => {
+const Trends = ({ latest, historical, onRangeChange, focus = null }) => {
   const [windowKey, setWindowKey] = useState('24h');
   const [offset, setOffset] = useState(0); // how many windows back from now
 
@@ -45,8 +45,10 @@ const Trends = ({ latest, historical, onRangeChange }) => {
   const aliveSensors = getEnabledSensors(SENSOR_CONFIG);
 
   const [visibleLines, setVisibleLines] = useState(() => {
+    // Opened from an Overview card: just that reading, with the outdoor
+    // temperature for comparison. The chips below turn the rest back on.
     const initial = { outdoor_temp: true };
-    Object.keys(aliveSensors).forEach(key => { initial[key] = true; });
+    Object.keys(aliveSensors).forEach(key => { initial[key] = !focus || key === focus; });
     return initial;
   });
   useEffect(() => {

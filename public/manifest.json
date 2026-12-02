@@ -1,6 +1,6 @@
 {
-  "short_name": "House Monitor",
-  "name": "House Weather Monitor",
+  "short_name": "House Sensors",
+  "name": "House Sensors",
   "icons": [
     {
       "src": "house-weather-logo-minimal.svg",
