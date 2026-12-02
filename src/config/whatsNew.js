@@ -16,6 +16,7 @@ export const WHATS_NEW = [
     date: 'December 2026',
     items: [
       '🏠 The app is now called House Sensors, at sensors.flyingdoublemranch.com. The old pool address and bookmarks still bring you here.',
+      '📈 Tap a temperature card on Overview to open its chart in Trends, showing just that reading next to the outdoor temperature. Dragging still rearranges the cards.',
       '🔕 Phone alerts for a sensor going quiet now only come from sensors you have switched on. A sensor you turned off in Settings stays silent, and so does an old one switched back on that never started reporting.',
     ],
   },

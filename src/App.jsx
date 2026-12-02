@@ -39,6 +39,7 @@ const formatSilence = (seconds) => {
 
 function App() {
   const [currentTab, setCurrentTab] = useState(0);
+  const [chartFocus, setChartFocus] = useState(null); // the reading an Overview card opened
   const [range, setRange] = useState('7d');
   const [data, setData] = useState({
     latest: null,
@@ -100,12 +101,13 @@ function App() {
   const renderTabContent = () => {
     switch (currentTab) {
       case 0:
-        return <Overview latest={data.latest} />;
+        return <Overview latest={data.latest} onOpenChart={(key) => { setChartFocus(key); setCurrentTab(1); }} />;
       case 1:
         return <Trends
           latest={data.latest}
           historical={data.historical}
           onRangeChange={handleRangeChange}
+          focus={chartFocus}
         />;
       case 2:
         return <Stats sensorConfig={data.sensorConfig} latest={data.latest} />;
@@ -242,7 +244,7 @@ function App() {
       {/* Bottom Tab Bar */}
       <BottomNavigation
         value={currentTab}
-        onChange={(event, newValue) => setCurrentTab(newValue)}
+        onChange={(event, newValue) => { setChartFocus(null); setCurrentTab(newValue); }}
         sx={{
           position: 'fixed',
           zIndex: 1000,

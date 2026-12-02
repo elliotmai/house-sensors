@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Box, Card, CardContent, Grid, Typography, Chip, IconButton } from '@mui/material';
 import { DragIndicator } from '@mui/icons-material';
 import { getSensorConfig, getEnabledSensors, isSensorEnabled } from '../config/settingsUtils';
@@ -16,9 +16,14 @@ const SNAPSHOT_COLUMNS = [
 
 const STORAGE_KEY = 'sensorCardOrder';
 
-const SensorCard = ({ name, value, config, onDragStart, onDragEnd, onDragOver, onDrop, isDragging, onTouchStart, onTouchMove, onTouchEnd }) => (
+const SensorCard = ({ name, value, config, onOpen, onDragStart, onDragEnd, onDragOver, onDrop, isDragging, onTouchStart, onTouchMove, onTouchEnd }) => (
   <Card
     draggable
+    role="button"
+    tabIndex={0}
+    aria-label={`${config.displayName}: ${value != null ? value.toFixed(1) : 'no reading'} °F. Open its chart`}
+    onClick={onOpen}
+    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(); } }}
     onDragStart={onDragStart}
     onDragEnd={onDragEnd}
     onDragOver={onDragOver}
@@ -121,9 +126,14 @@ const SensorCard = ({ name, value, config, onDragStart, onDragEnd, onDragOver, o
   </Card>
 );
 
-const WeatherCard = ({ label, value, subtitle, badge, icon }) => (
+const WeatherCard = ({ label, value, subtitle, badge, icon, onOpen }) => (
   <Card
+    role={onOpen ? 'button' : undefined}
+    tabIndex={onOpen ? 0 : undefined}
+    onClick={onOpen}
+    onKeyDown={onOpen ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(); } } : undefined}
     sx={{
+      cursor: onOpen ? 'pointer' : 'default',
       background: 'linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%)',
       border: '1px solid rgba(0, 0, 0, 0.05)',
       boxShadow: 'none',
@@ -178,10 +188,12 @@ const WeatherCard = ({ label, value, subtitle, badge, icon }) => (
   </Card>
 );
 
-const Overview = ({ latest, weather }) => {
+const Overview = ({ latest, weather, onOpenChart = () => {} }) => {
   const SENSOR_CONFIG = getSensorConfig();
   const [draggedIndex, setDraggedIndex] = useState(null);
   const [sensorOrder, setSensorOrder] = useState([]);
+  // A tap opens the card's chart; a drag that moved a card doesn't.
+  const movedRef = useRef(false);
   const [touchState, setTouchState] = useState({
     isDragging: false,
     startIndex: null,
@@ -272,6 +284,7 @@ const Overview = ({ latest, weather }) => {
   // Touch event handlers for mobile
   const handleTouchStart = (index) => (e) => {
     const touch = e.touches[0];
+    movedRef.current = false;
     setTouchState({
       isDragging: true,
       startIndex: index,
@@ -300,6 +313,7 @@ const Overview = ({ latest, weather }) => {
     });
 
     if (newIndex !== draggedIndex && newIndex !== touchState.startIndex) {
+      movedRef.current = true;
       // Reorder the array
       const newOrder = [...sensorOrder];
       const draggedItem = newOrder[touchState.startIndex];
@@ -394,7 +408,7 @@ const Overview = ({ latest, weather }) => {
                   fontStyle: 'italic'
                 }}
               >
-                Drag cards to rearrange
+                Tap a card for its chart, drag to rearrange
               </Typography>
               <ExportButton
                 filename="house-weather-snapshot"
@@ -418,6 +432,7 @@ const Overview = ({ latest, weather }) => {
                     name={sensorName}
                     value={latest?.[sensorName]}
                     config={config}
+                    onOpen={() => { if (!movedRef.current) onOpenChart(sensorName); movedRef.current = false; }}
                     onDragStart={handleDragStart(index)}
                     onDragEnd={handleDragEnd}
                     onDragOver={handleDragOver(index)}
@@ -470,6 +485,7 @@ const Overview = ({ latest, weather }) => {
             <Grid container spacing={2} justifyContent="center">
               <Grid item xs={12} sm={6}>
                 <WeatherCard
+                  onOpen={() => onOpenChart('outdoor_temp')}
                   label="Temperature"
                   value={weatherData.temp_f != null ? `${weatherData.temp_f.toFixed(1)}°F` : '--'}
                   subtitle={weatherData.humidity != null ? `Humidity: ${weatherData.humidity}%` : 'Humidity: --'}
