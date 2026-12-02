@@ -44,6 +44,10 @@ const TABS = [
 // and bottom tabs. Inside Hive this is the frame's width, so half of a split
 // view keeps the phone layout.
 const RAIL = 232;
+// Inside Hive's frame, Hive's own sidebar is already on the left, so on wide
+// screens the menu runs along the top as the app's single header instead.
+const FRAMED = typeof window !== 'undefined' && window.parent !== window;
+const TOPBAR = 60;
 
 const formatSilence = (seconds) => {
   const days = Math.floor(seconds / 86400);
@@ -55,6 +59,7 @@ const formatSilence = (seconds) => {
 
 function App() {
   const wide = useMediaQuery('(min-width:1024px)');
+  const topMenu = wide && FRAMED;
   const [currentTab, setCurrentTab] = useState(0);
   const [chartFocus, setChartFocus] = useState(null); // the reading an Overview card opened
   const [range, setRange] = useState('7d');
@@ -169,7 +174,20 @@ function App() {
         <Box
           component="nav"
           aria-label="Primary"
-          sx={{
+          sx={topMenu ? {
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: TOPBAR,
+            zIndex: 1100,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 0.5,
+            px: 3,
+            bgcolor: '#f2f2f7',
+            borderBottom: '1px solid rgba(0, 0, 0, 0.08)',
+          } : {
             position: 'fixed',
             top: 0,
             bottom: 0,
@@ -185,7 +203,7 @@ function App() {
             borderRight: '1px solid rgba(0, 0, 0, 0.08)',
           }}
         >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1, pb: 3 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1, pb: topMenu ? 0 : 3, pr: topMenu ? 3 : 1 }}>
             {/* Inside Hive: Hive's button goes here on wide screens (the top bar, and its slot, are not shown). */}
             <span data-hive-slot hidden style={{ marginRight: '2px' }} />
             <img src={logo} alt="" style={{ height: 30, width: 30 }} />
@@ -204,7 +222,7 @@ function App() {
                   justifyContent: 'flex-start',
                   gap: 1.5,
                   px: 1.5,
-                  minHeight: 44,
+                  minHeight: topMenu ? 40 : 44,
                   borderRadius: '10px',
                   fontSize: '15px',
                   fontWeight: active ? 600 : 500,
@@ -264,7 +282,7 @@ function App() {
 
       {/* Content Area */}
       <Box sx={wide
-        ? { ml: `${RAIL}px`, pt: 2, minHeight: '100vh', display: 'flex', flexDirection: 'column' }
+        ? { ml: topMenu ? 0 : `${RAIL}px`, pt: topMenu ? `${TOPBAR}px` : 2, minHeight: '100vh', display: 'flex', flexDirection: 'column' }
         : { mt: '44px', minHeight: 'calc(100vh - 124px)' }}
       >
         {error && (
