@@ -12,6 +12,14 @@
  */
 export const WHATS_NEW = [
   {
+    version: '2026.12.02',
+    date: 'December 2026',
+    items: [
+      '🏠 The app is now called House Sensors, at sensors.flyingdoublemranch.com. The old pool address and bookmarks still bring you here.',
+      '🔕 Phone alerts for a sensor going quiet now only come from sensors you have switched on. A sensor you turned off in Settings stays silent, and so does an old one switched back on that never started reporting.',
+    ],
+  },
+  {
     version: '2026.09.03',
     date: 'September 2026',
     items: [

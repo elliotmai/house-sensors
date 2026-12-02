@@ -176,7 +176,7 @@ function App() {
               letterSpacing: '-0.4px'
             }}
           >
-            House Weather Monitor
+            House Sensors
           </Typography>
         </Toolbar>
       </AppBar>
