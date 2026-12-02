@@ -363,7 +363,7 @@ const Stats = ({ sensorConfig, latest }) => {
   }
 
   return (
-    <Box sx={{ p: 2, maxWidth: '800px', mx: 'auto' }}>
+    <Box sx={{ p: { xs: 2, md: 4 }, maxWidth: { xs: '800px', md: '1100px' }, width: '100%', boxSizing: 'border-box', mx: 'auto' }}>
       {/* Export the whole summary */}
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 0.5 }}>
         <ExportButton
