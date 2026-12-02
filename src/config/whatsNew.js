@@ -12,6 +12,13 @@
  */
 export const WHATS_NEW = [
   {
+    version: '2026.12.02',
+    date: 'December 2026',
+    items: [
+      '🏠 Inside Hive, the app now shows one header instead of two. The Hive button sits at the left of the top bar: tap it to go back to Hive’s home screen, or hold it (right-click on a laptop) for Hive’s menu.',
+    ],
+  },
+  {
     version: '2026.09.03',
     date: 'September 2026',
     items: [
