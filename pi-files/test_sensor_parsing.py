@@ -77,6 +77,35 @@ def main():
     for label, packet, expected in packets:
         check(label, close(extract_temp_c(packet), expected))
 
+    # --- failed reads that come back looking like a temperature (#11) ---
+    ReadingScreen = ns['ReadingScreen']
+    plausible = ns['plausible_temp_c']
+    median = ns['median']
+    check("a stray -201.4 degC decode is impossible", not plausible(-201.4))
+    check("a stray 190 degC decode is impossible", not plausible(190.4))
+    check("a real 0.0 degC is possible", plausible(0.0))
+    check("median ignores one damaged packet", median([21.4, 0.0, 21.5]) == 21.4)
+
+    screen = ReadingScreen()
+    t0 = 1_000_000
+    check("first reading is accepted", screen.check('OriaID57', 21.8, t0) is None)
+    check("0.0 five minutes after 21.8 is rejected", screen.check('OriaID57', 0.0, t0 + 300) is not None)
+    check("0.3 is rejected the same way", screen.check('OriaID57', 0.3, t0 + 600) is not None)
+    check("the next real reading is accepted", screen.check('OriaID57', 21.6, t0 + 900) is None)
+    check("a gradual real drop still passes", screen.check('OriaID57', 14.0, t0 + 1200) is None)
+    check("a sensor moved somewhere cold is accepted once the old reading expires",
+          screen.check('OriaID57', -5.0, t0 + 1200 + 1801) is None)
+    cold = ReadingScreen()
+    cold.check('Freezer', 1.5, t0)
+    check("a real 0.0 near freezing is kept", cold.check('Freezer', 0.0, t0 + 300) is None)
+
+    batch = {'Kitchen': 0.0, 'Office': 20.4, 'Broken': None}
+    screen2 = ReadingScreen()
+    screen2.check('Kitchen', 22.2, t0)
+    dropped = screen2.screen(batch, t0 + 300)
+    check("screen() blanks the failed read", batch['Kitchen'] is None and 'Kitchen' in dropped)
+    check("screen() keeps good and already-missing reads", batch['Office'] == 20.4 and 'Broken' not in dropped)
+
     # --- "did we actually get data?" ---
     all_failed = {'Green': None, 'Blue': None}
     check('all-failed wired reads count as no data', numeric_readings(all_failed) == {})
