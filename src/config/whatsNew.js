@@ -12,6 +12,14 @@
  */
 export const WHATS_NEW = [
   {
+    version: '2026.12.03',
+    date: 'December 2026',
+    items: [
+      '🌡️ A sensor that fails to read no longer shows up as 32° (0 °C) or a wild number like -330°. Overview shows no reading for that sensor instead, and Trends and Stats skip it, so charts, lows and records only use real readings.',
+      '🌦️ When the weather service has a gap, the outdoor line on Trends and the outdoor averages skip it instead of dipping toward -100°.',
+    ],
+  },
+  {
     version: '2026.12.02.1',
     date: 'December 2026',
     items: [

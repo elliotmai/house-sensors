@@ -49,6 +49,57 @@ const celsiusToFahrenheit = (celsius) => {
   return (celsius * 9 / 5) + 32;
 };
 
+// ─────────────── Failed reads that look like temperatures ───────────────
+//
+// A failed read doesn't always arrive as "no reading". The Oria room sensors
+// sometimes decode a damaged packet as 0 °C (32 °F), stray neighbors' sensors
+// decode as -200 °C, and weather.gov gaps are stored as -100. The Pi screens
+// these out now (pool_monitor.py ReadingScreen), but older rows still carry
+// them, so every view drops them here too: Overview, Trends and Stats all read
+// through this file.
+
+/** Coldest/hottest °F a house sensor (or the weather) could really report. */
+const MIN_F = -40;
+const MAX_F = 176; // 80 °C
+/** A jump bigger than this between neighboring readings is a failed read. */
+export const SPIKE_F = 18; // 10 °C
+
+/** The value as °F if it's a believable temperature, otherwise null. */
+export const plausibleF = (f) => (typeof f === 'number' && Number.isFinite(f) && f >= MIN_F && f <= MAX_F ? f : null);
+
+/** °C in, believable °F out (or null). */
+const cToF = (c) => plausibleF(celsiusToFahrenheit(typeof c === 'number' ? c : null));
+
+/**
+ * Blank out one-off spikes in a time-ordered series of chart rows: a value
+ * more than SPIKE_F away from the readings on both sides of it is a failed
+ * read, not weather. A real change shows up in the next reading too, so it is
+ * never caught. At either end of the series there is only one side to go by,
+ * so the end value is dropped only when the two readings next to it agree
+ * with each other and it disagrees with them.
+ */
+export const dropSpikes = (rows, keys) => {
+  const far = (a, b) => Math.abs(a - b) > SPIKE_F;
+  keys.forEach((key) => {
+    const idx = [];
+    rows.forEach((r, i) => { if (typeof r[key] === 'number') idx.push(i); });
+    const v = idx.map((i) => rows[i][key]);
+    const bad = new Set();
+    for (let n = 1; n < v.length - 1; n++) {
+      if (far(v[n], v[n - 1]) && far(v[n], v[n + 1])) bad.add(n);
+    }
+    const good = v.map((x, n) => (bad.has(n) ? null : x)).map((x, n) => [x, n]).filter(([x]) => x != null);
+    if (good.length >= 3) {
+      const [[a, ia], [b], [c]] = good;
+      if (far(a, b) && !far(b, c)) bad.add(ia);
+      const [[x, ix], [y], [z]] = good.slice(-3).reverse();
+      if (far(x, y) && !far(y, z)) bad.add(ix);
+    }
+    bad.forEach((n) => { rows[idx[n]][key] = null; });
+  });
+  return rows;
+};
+
 /**
  * Time ranges the dashboard can display. Each maps to the tier that holds the
  * right resolution for that span, so a query never pulls more than a few
@@ -187,9 +238,13 @@ const discoverAndEnsureSensors = async (latest, currentSensorConfig) => {
 export const fetchLatestData = async () => {
   try {
     const hid = await poolHousehold();
-    const [live, weatherRows] = await Promise.all([
+    const [live, weatherRows, recentRows] = await Promise.all([
       getState('live'),
       pool.from('weather').select('data').eq('household_id', hid).order('ts', { ascending: false }).limit(1).then(ok),
+      // The few readings before this one, to catch a failed read that looks
+      // like a temperature (a 0 °C between two 21 °C readings).
+      pool.from('readings').select('data').eq('household_id', hid).eq('tier', 'raw')
+        .order('ts', { ascending: false }).limit(4).then(ok).catch(() => []),
     ]);
 
     // No snapshot yet — return null so the UI shows placeholders, not a crash.
@@ -203,10 +258,16 @@ export const fetchLatestData = async () => {
       timestamp: live.timestamp,
       unix_timestamp: live.unix_timestamp,
     };
+    const earlier = recentRows.map(r => r.data).filter(r => r && r.unix_timestamp < live.unix_timestamp);
     Object.keys(live).forEach(key => {
-      if (isSensorKey(key, live[key])) {
-        converted[key] = celsiusToFahrenheit(live[key]);
-      }
+      if (!isSensorKey(key, live[key])) return;
+      const f = cToF(live[key]);
+      if (f == null) return;
+      // Its last reading within half an hour, if any.
+      const prev = earlier.find(r => typeof r[key] === 'number' && live.unix_timestamp - r.unix_timestamp <= 1800);
+      const prevF = prev ? cToF(prev[key]) : null;
+      if (prevF != null && Math.abs(f - prevF) > SPIKE_F) return; // failed read: show no reading
+      converted[key] = f;
     });
 
     converted.weather = latestWeather;
@@ -227,18 +288,21 @@ const labelFor = (unixSec, range) => {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); // 6mo / 1y
 };
 
+/** Humidity as a percentage, or null for the -100 "missing" marker. */
+const humidity = (h) => (typeof h === 'number' && h >= 0 && h <= 100 ? h : null);
+
 /** Normalize a raw 5-min reading into a flat °F chart row. */
 const normalizeRaw = (reading, range) => {
   const row = {
     time: labelFor(reading.unix_timestamp, range),
     timestamp: reading.timestamp,
     unix_timestamp: reading.unix_timestamp,
-    outdoor_temp: reading.outside_temp_f ?? null,
-    outdoor_humidity: reading.outside_humidity ?? null,
+    outdoor_temp: plausibleF(reading.outside_temp_f),
+    outdoor_humidity: humidity(reading.outside_humidity),
     weather_description: reading.outside_conditions ?? null,
   };
   Object.keys(reading).forEach(key => {
-    if (isSensorKey(key, reading[key])) row[key] = celsiusToFahrenheit(reading[key]);
+    if (isSensorKey(key, reading[key])) row[key] = cToF(reading[key]);
   });
   return row;
 };
@@ -252,15 +316,20 @@ const normalizeBucket = (bucket, range) => {
     timestamp: new Date(bucket.unix_timestamp * 1000).toISOString(),
     unix_timestamp: bucket.unix_timestamp,
     // outside_* were stored already in °F (temp_f) — no conversion.
-    outdoor_temp: outside.temp_f?.avg ?? null,
-    outdoor_humidity: outside.humidity?.avg ?? null,
+    outdoor_temp: plausibleF(outside.temp_f?.avg),
+    outdoor_humidity: humidity(outside.humidity?.avg),
     weather_description: outside.conditions_last ?? null,
   };
   Object.entries(bucket.sensors || {}).forEach(([name, agg]) => {
     if (!agg || typeof agg.avg !== 'number') return;
-    row[name] = celsiusToFahrenheit(agg.avg);
-    row[`${name}_min`] = celsiusToFahrenheit(agg.min);
-    row[`${name}_max`] = celsiusToFahrenheit(agg.max);
+    const avg = cToF(agg.avg);
+    if (avg == null) return;
+    row[name] = avg;
+    // A low or high far off the average is a failed read folded into the
+    // bucket (a 0 °C among 21 °C readings): leave it out rather than chart it.
+    const edge = (c) => { const f = cToF(c); return f != null && Math.abs(f - avg) <= SPIKE_F ? f : null; };
+    row[`${name}_min`] = edge(agg.min);
+    row[`${name}_max`] = edge(agg.max);
   });
   return row;
 };
@@ -280,10 +349,15 @@ export const fetchHistoricalData = async (range = '24h') => {
       .eq('household_id', hid).eq('tier', cfg.tier).gte('ts', cutoffSec).order('ts'));
 
     const normalize = cfg.tier === 'raw' ? normalizeRaw : normalizeBucket;
-    return rows.map(r => r.data)
+    const out = rows.map(r => r.data)
       .filter(r => r && r.unix_timestamp)
       .sort((a, b) => (a.unix_timestamp || 0) - (b.unix_timestamp || 0))
       .map(r => normalize(r, range));
+    const keys = new Set(['outdoor_temp']);
+    out.forEach(r => Object.keys(r).forEach(k => {
+      if (typeof r[k] === 'number' && !META_KEYS.has(k) && !/_(min|max)$/.test(k) && k !== 'outdoor_humidity') keys.add(k);
+    }));
+    return dropSpikes(out, [...keys]);
   } catch (error) {
     console.error('Error fetching historical data:', error);
     return [];
@@ -469,11 +543,36 @@ export const fetchDiagnostics = async () => {
 };
 
 /**
+ * Drop record highs/lows that are failed reads (-100 weather gaps, -200 °C
+ * decodes) so Stats never shows them as the coldest or hottest ever.
+ */
+export const cleanRecords = (records) => {
+  if (!records) return records;
+  const out = { ...records };
+  const fix = (group, toF) => {
+    if (!records[group]) return;
+    out[group] = {};
+    Object.entries(records[group]).forEach(([name, rec]) => {
+      if (!rec || typeof rec !== 'object') return;
+      const keep = {};
+      ['min', 'max'].forEach((k) => {
+        const v = rec[k]?.value;
+        if (typeof v === 'number' && toF(name, v) != null) keep[k] = rec[k];
+      });
+      if (Object.keys(keep).length) out[group][name] = { ...rec, min: keep.min, max: keep.max };
+    });
+  };
+  fix('sensors', (_, c) => cToF(c));
+  fix('outside', (name, v) => (name === 'temp_c' ? cToF(v) : name === 'temp_f' ? plausibleF(v) : humidity(v)));
+  return out;
+};
+
+/**
  * Fetch all-time records (min/max per sensor + when).
  */
 export const fetchRecords = async () => {
   try {
-    return await getState('stats/records');
+    return cleanRecords(await getState('stats/records'));
   } catch (error) {
     console.error('Records fetch error:', error);
     return null;

@@ -293,6 +293,8 @@ def read_temp(device_folder):
         if equals_pos != -1:
             temp_string = lines[1][equals_pos+2:]
             temp_c = float(temp_string) / 1000.0
+            if temp_c == DS18B20_RESET_C:
+                return None  # power-on reset value, not a measurement
             return temp_c
     except Exception as e:
         print(f"[ERROR] Error reading temperature: {e}")
@@ -372,6 +374,74 @@ def extract_temp_c(data):
 
     return None
 
+# ─────────────── Screening out failed reads that look like numbers ───────────────
+#
+# A failed read doesn't always come back as "no reading". The Oria room sensors
+# sometimes decode a damaged packet as 0.0 degC (or a hair above it), and stray
+# neighbors' thermometers decode as -200 or +190. Both used to land in the
+# database as real temperatures, which is how a bathroom showed 32 degF.
+#
+# Two checks, both deliberately loose so a real reading is never thrown away:
+#   * the value must be a temperature a house sensor could ever see;
+#   * a sensor can't swing more than MAX_JUMP_C from its last good reading in
+#     a few minutes. A real 0.0 degC reached gradually still passes. After
+#     JUMP_WINDOW_SECS with no good reading the last one expires, so a sensor
+#     that really was moved somewhere much colder is accepted again.
+PLAUSIBLE_MIN_C = -40.0
+PLAUSIBLE_MAX_C = 80.0
+DS18B20_RESET_C = 85.0     # what a DS18B20 reports when it lost power mid-read
+MAX_JUMP_C = 10.0
+JUMP_WINDOW_SECS = 1800
+
+
+def plausible_temp_c(temp_c):
+    """True when the value is a temperature a house sensor could really read."""
+    return is_number(temp_c) and PLAUSIBLE_MIN_C <= temp_c <= PLAUSIBLE_MAX_C
+
+
+def median(values):
+    ordered = sorted(values)
+    mid = len(ordered) // 2
+    return ordered[mid] if len(ordered) % 2 else (ordered[mid - 1] + ordered[mid]) / 2
+
+
+class ReadingScreen:
+    """Remembers each sensor's last good reading and rejects sudden jumps."""
+
+    def __init__(self, max_jump=MAX_JUMP_C, window=JUMP_WINDOW_SECS):
+        self.max_jump = max_jump
+        self.window = window
+        self.last_good = {}  # sensor name -> (temp_c, unix seconds)
+
+    def check(self, name, temp_c, now=None):
+        """Return None if the reading is usable, else a short reason."""
+        now = time.time() if now is None else now
+        if not plausible_temp_c(temp_c):
+            return 'impossible value'
+        prev = self.last_good.get(name)
+        if prev and now - prev[1] <= self.window and abs(temp_c - prev[0]) > self.max_jump:
+            return f'jumped {temp_c - prev[0]:+.1f} degC from {prev[0]:.1f} in {int(now - prev[1])}s'
+        self.last_good[name] = (temp_c, now)
+        return None
+
+    def screen(self, readings, now=None):
+        """Drop failed reads from a {name: temp_c or None} dict, in place.
+
+        Returns {name: reason} for every value it dropped, for the console and
+        diagnostics. A dropped sensor becomes None, which is exactly how a
+        failed read already looked, so nothing downstream writes it.
+        """
+        dropped = {}
+        for name, temp_c in list(readings.items()):
+            if temp_c is None:
+                continue
+            reason = self.check(name, temp_c, now)
+            if reason:
+                readings[name] = None
+                dropped[name] = f'{temp_c} degC: {reason}'
+        return dropped
+
+
 def read_rtl433_sensors(duration=30):
     """
     Read 433MHz sensors using rtl_433
@@ -389,6 +459,7 @@ def read_rtl433_sensors(duration=30):
     non_weather_readings = {}
     stats = {'packets': 0, 'temp_packets': 0, 'models': [], 'scan_seconds': duration}
     models_seen = set()
+    heard = {}  # sensor name -> every plausible temperature heard this scan
    
     try:
         print(f'[INFO] Starting RTL-SDR scan for {duration} seconds (filtering for Oria sensors)...')
@@ -487,13 +558,14 @@ def read_rtl433_sensors(duration=30):
                 else:
                     sensor_name = f"{model}"
                
-                if temp_c is not None:
-                    # Update existing sensor or add new one (keeps latest reading)
-                    readings[sensor_name] = {
-                        'temperature_c': round(temp_c, 2)
-                    }
-                   
-                    print(f"  ✓ Sensor: {sensor_name} = {temp_c:.2f}°C")
+                if not plausible_temp_c(temp_c):
+                    print(f"  ✗ Sensor: {sensor_name} = {temp_c:.2f}°C ignored (impossible value)")
+                    continue
+
+                # A sensor usually transmits several times per scan. Keep them
+                # all and use the median, so one damaged packet can't win.
+                heard.setdefault(sensor_name, []).append(temp_c)
+                print(f"  ✓ Sensor: {sensor_name} = {temp_c:.2f}°C")
                
             except json.JSONDecodeError as e:
                 # Skip lines that aren't valid JSON (silently)
@@ -503,6 +575,9 @@ def read_rtl433_sensors(duration=30):
                 print(f"  ! Error parsing line: {e}")
                 continue
        
+        for sensor_name, temps in heard.items():
+            readings[sensor_name] = {'temperature_c': round(median(temps), 2)}
+
         stats['models'] = sorted(models_seen)[:10]
 
         if readings:
@@ -724,9 +799,13 @@ def log_to_firebase(ds18b20_readings, rf_readings, weather_info=None):
         # record captures ambient conditions at the moment of the read.
         if weather_info and weather_info.get('weather'):
             w = weather_info['weather']
-            data['outside_temp_f'] = w.get('temp_f')
-            data['outside_temp_c'] = w.get('temp_c')
-            data['outside_humidity'] = w.get('humidity')
+            # weather.gov leaves a field empty now and then; get_weather marks
+            # that with -100. Leave the key out instead of storing -100 as if
+            # it were a temperature, so rollups and charts never average it in.
+            for key, field in (('outside_temp_f', 'temp_f'), ('outside_temp_c', 'temp_c'),
+                               ('outside_humidity', 'humidity')):
+                if is_number(w.get(field)) and w.get(field) != -100:
+                    data[key] = w.get(field)
             data['outside_conditions'] = w.get('description')
 
         # Store the raw reading (HOT tier) keyed by unix timestamp, and refresh
@@ -898,6 +977,7 @@ def main():
     consecutive_empty = 0     # Cycles in a row with zero sensor data (SDR watchdog)
     last_data_unix = None     # When we last got a real reading (for diagnostics)
     process_start = int(time.time())  # For honoring remote restart requests
+    screen = ReadingScreen()  # Drops failed reads that look like numbers (e.g. 0.0)
 
     # Home Assistant mirror: None unless ha_mqtt.json exists on the Pi.
     ha_mirror = None
@@ -957,6 +1037,16 @@ def main():
                 cycle_errors.append(error_msg)
                 print(f"[ERROR] {error_msg}")
            
+            # Step 3b: Throw out failed reads that came back looking like a
+            # temperature (an Oria 0.0, a stray -200) before anything is
+            # written or counted as data.
+            dropped = screen.screen(ds18b20_readings)
+            rf_values = {name: d['temperature_c'] for name, d in rf_readings.items()}
+            dropped.update(screen.screen(rf_values))
+            rf_readings = {name: rf_readings[name] for name, v in rf_values.items() if v is not None}
+            for name, why in dropped.items():
+                print(f"[WARNING] Ignored a failed read from {name}: {why}")
+
             # Display locally
             display_readings(ds18b20_readings, rf_readings, weather_info)
            
@@ -1008,6 +1098,7 @@ def main():
                 'rf_packets': rf_stats.get('packets', 0),
                 'rf_temp_packets': rf_stats.get('temp_packets', 0),
                 'rf_sensors': len(rf_readings),
+                'ignored_reads': len(dropped),
                 'rf_models': rf_stats.get('models', []),
                 'rf_scan_seconds': rf_stats.get('scan_seconds', RTL_SCAN_DURATION),
                 'got_data': got_data,
