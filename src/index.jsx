@@ -37,7 +37,9 @@ if ('serviceWorker' in navigator) {
 
         // Check for updates every hour
         setInterval(() => {
-          registration.update();
+          // update() rejects with InvalidStateError when the worker is mid-install;
+          // that is harmless, so catch it (and log) instead of leaving a rejection.
+          registration.update().catch(err => console.warn('SW update check skipped:', err && err.name));
         }, 60 * 60 * 1000);
 
         // Listen for updates
