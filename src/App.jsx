@@ -338,6 +338,10 @@ function App() {
             target="_blank"
             rel="noopener noreferrer"
             sx={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              minHeight: 44,
+              px: 1.5,
               fontSize: '12px',
               fontWeight: 500,
               color: C.mute,

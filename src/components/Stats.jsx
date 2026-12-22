@@ -511,9 +511,9 @@ const Stats = ({ sensorConfig, latest, comfortDefaults }) => {
                 <Box sx={{ display: 'flex', alignItems: 'center', pb: 0.25 }}>
                   <Box sx={{ width: 42 }} />
                   <Box sx={{ flex: 1, display: 'flex', justifyContent: 'space-around' }}>
-                    <Typography sx={{ fontSize: '9px', color: C.mute }}>LOW</Typography>
-                    <Typography sx={{ fontSize: '9px', color: C.mute }}>AVG</Typography>
-                    <Typography sx={{ fontSize: '9px', color: C.mute }}>HIGH</Typography>
+                    <Typography sx={{ fontSize: '12px', color: C.mute }}>LOW</Typography>
+                    <Typography sx={{ fontSize: '12px', color: C.mute }}>AVG</Typography>
+                    <Typography sx={{ fontSize: '12px', color: C.mute }}>HIGH</Typography>
                   </Box>
                 </Box>
                 <PeriodRow label="24H" stat={s24} />

@@ -5,10 +5,11 @@ import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import '../src/index.css';
 import App from '../src/App';
-import { C } from '../src/config/theme.js';
+import { C, muiComponents } from '../src/config/theme.js';
 
 const theme = createTheme({
   palette: { primary: { main: C.accent }, background: { default: C.page } },
+  components: muiComponents,
   typography: { fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" },
 });
 

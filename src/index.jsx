@@ -4,7 +4,7 @@ import ReactDOM from 'react-dom/client';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import App from './App';
-import { C } from './config/theme.js';
+import { C, muiComponents } from './config/theme.js';
 
 const theme = createTheme({
   palette: {
@@ -15,6 +15,7 @@ const theme = createTheme({
       default: C.page,
     },
   },
+  components: muiComponents,
   typography: {
     fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
   },

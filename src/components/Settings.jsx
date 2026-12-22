@@ -460,6 +460,7 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
                         <TextField
                           label="Color"
                           type="color"
+                          inputProps={{ style: { height: 44, width: 44, padding: 4, cursor: "pointer" } }}
                           value={sensor.color || C.accent}
                           onChange={(e) => handleSensorChange(key, 'color', e.target.value)}
                           size="small"
@@ -560,6 +561,7 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
                         <TextField
                           label="Color"
                           type="color"
+                          inputProps={{ style: { height: 44, width: 44, padding: 4, cursor: "pointer" } }}
                           value={sensor.color || C.accent}
                           onChange={(e) => handleSensorChange(key, 'color', e.target.value)}
                           size="small"

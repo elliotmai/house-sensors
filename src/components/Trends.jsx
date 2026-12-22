@@ -7,7 +7,7 @@ import ExportButton from './ExportButton';
 import { round1 } from '../services/exportData';
 import { comfortBands, hourOfDayAverages } from '../config/house';
 import { resolveComfort, comfortState, COMFORT_WORD } from '../config/comfort';
-import { C } from '../config/theme.js';
+import { C, inkOn } from '../config/theme.js';
 
 // Each selectable window maps to (a) which tier/range App should fetch and
 // (b) an optional fixed sub-window (in hours) that we page through client-side.
@@ -204,10 +204,14 @@ const Trends = ({ latest, historical, comfortDefaults, onRangeChange, focus = nu
           onChange={handleWindowChange}
           size="small"
           sx={{
-            flexWrap: 'wrap', justifyContent: 'center',
+            // Phones: two even rows of four, so no label is left alone on a line.
+            display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 1, width: '100%', maxWidth: 420,
+            '@media (min-width:600px)': { display: 'flex', width: 'auto', flexWrap: 'wrap', justifyContent: 'center', gap: 0 },
+            '& .MuiToggleButtonGroup-grouped': { margin: 0 },
             '& .MuiToggleButton-root': {
-              fontSize: '12px', px: 1.5, py: 0.5, textTransform: 'none',
-              color: C.mute, borderColor: 'rgba(0, 0, 0, 0.12)',
+              minHeight: 44, minWidth: 44, fontSize: '14px', px: 1.5, textTransform: 'none',
+              color: C.mute, borderColor: 'rgba(0, 0, 0, 0.12)', borderRadius: '999px !important',
+              '@media (min-width:600px)': { borderRadius: '0 !important' },
               '&.Mui-selected': { backgroundColor: C.accent, color: 'white', '&:hover': { backgroundColor: C.accentHover } },
             },
           }}
@@ -264,9 +268,9 @@ const Trends = ({ latest, historical, comfortDefaults, onRangeChange, focus = nu
             icon={visibleLines[sensorName] ? <Visibility sx={{ fontSize: 16 }} /> : <VisibilityOff sx={{ fontSize: 16 }} />}
             sx={{
               backgroundColor: visibleLines[sensorName] ? config.color : '#e0e0e0',
-              color: visibleLines[sensorName] ? 'white' : C.mute,
-              fontWeight: 600, fontSize: '12px', height: '28px',
-              '& .MuiChip-icon': { color: visibleLines[sensorName] ? 'white' : C.mute },
+              color: visibleLines[sensorName] ? inkOn(config.color) : C.mute,
+              fontWeight: 600, fontSize: '14px', height: 44, borderRadius: '22px',
+              '& .MuiChip-icon': { color: visibleLines[sensorName] ? inkOn(config.color) : C.mute },
             }}
           />
         ))}
@@ -276,9 +280,9 @@ const Trends = ({ latest, historical, comfortDefaults, onRangeChange, focus = nu
             onClick={() => toggleLine('outdoor_temp')}
             icon={visibleLines['outdoor_temp'] ? <Visibility sx={{ fontSize: 16 }} /> : <VisibilityOff sx={{ fontSize: 16 }} />}
             sx={{
-              backgroundColor: visibleLines['outdoor_temp'] ? 'gray' : '#e0e0e0',
+              backgroundColor: visibleLines['outdoor_temp'] ? C.mute : '#e0e0e0',
               color: visibleLines['outdoor_temp'] ? 'white' : C.mute,
-              fontWeight: 600, fontSize: '12px', height: '28px',
+              fontWeight: 600, fontSize: '14px', height: 44, borderRadius: '22px',
               '& .MuiChip-icon': { color: visibleLines['outdoor_temp'] ? 'white' : C.mute },
             }}
           />
@@ -288,12 +292,12 @@ const Trends = ({ latest, historical, comfortDefaults, onRangeChange, focus = nu
       {/* Temperature chart */}
       <Card sx={{ boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
         <CardContent>
-          <Box sx={{ mt: 1, height: 320 }}>
+          <Box sx={{ mt: 1, height: 360 }}>
             {shown.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={shown} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(0, 0, 0, 0.05)" />
-                  <XAxis dataKey="time" tick={{ fontSize: 12 }} angle={-45} textAnchor="end" height={60} />
+                  <XAxis dataKey="time" tick={{ fontSize: 12 }} angle={-45} textAnchor="end" height={84} />
                   <YAxis
                     domain={temperatureDomain}
                     tick={{ fontSize: 12 }}
