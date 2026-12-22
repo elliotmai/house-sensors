@@ -3,6 +3,8 @@ import { Box, Card, CardContent, Grid, Typography, Chip, IconButton } from '@mui
 import { DragIndicator } from '@mui/icons-material';
 import { getSensorConfig, getEnabledSensors, isSensorEnabled } from '../config/settingsUtils';
 import ExportButton from './ExportButton';
+import RoomMap from './RoomMap';
+import { resolveComfort, comfortState, COMFORT_WORD } from '../config/comfort';
 import { round1 } from '../services/exportData';
 
 const SNAPSHOT_COLUMNS = [
@@ -16,7 +18,7 @@ const SNAPSHOT_COLUMNS = [
 
 const STORAGE_KEY = 'sensorCardOrder';
 
-const SensorCard = ({ name, value, config, onOpen, onDragStart, onDragEnd, onDragOver, onDrop, isDragging, onTouchStart, onTouchMove, onTouchEnd }) => (
+const SensorCard = ({ name, value, config, comfortWord, onOpen, onDragStart, onDragEnd, onDragOver, onDrop, isDragging, onTouchStart, onTouchMove, onTouchEnd }) => (
   <Card
     draggable
     role="button"
@@ -123,6 +125,11 @@ const SensorCard = ({ name, value, config, onOpen, onDragStart, onDragEnd, onDra
           °F
         </Typography>
       </Typography>
+      {comfortWord && (
+        <Typography variant="caption" sx={{ display: 'block', mt: 0.5, fontSize: 12, color: '#48484a', fontWeight: 600 }}>
+          {comfortWord}
+        </Typography>
+      )}
     </CardContent>
   </Card>
 );
@@ -189,7 +196,7 @@ const WeatherCard = ({ label, value, subtitle, badge, icon, onOpen }) => (
   </Card>
 );
 
-const Overview = ({ latest, weather, onOpenChart = () => {} }) => {
+const Overview = ({ latest, weather, comfortDefaults, onOpenChart = () => {} }) => {
   const SENSOR_CONFIG = getSensorConfig();
   const [draggedIndex, setDraggedIndex] = useState(null);
   const [sensorOrder, setSensorOrder] = useState([]);
@@ -385,6 +392,11 @@ const Overview = ({ latest, weather, onOpenChart = () => {} }) => {
       columnGap: 3,
       alignItems: 'start',
     }}>
+      {/* Rooms: one tile per location, held to comfort ranges */}
+      <Box sx={{ gridColumn: '1 / -1' }}>
+        <RoomMap sensors={orderedSensors.map((key) => ({ key, cfg: SENSOR_CONFIG[key] || { displayName: key } }))} latest={latest} defaults={comfortDefaults} />
+      </Box>
+
       {/* Temperature Sensors */}
       {orderedSensors.length > 0 ? (
         <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)' }}>
@@ -445,6 +457,10 @@ const Overview = ({ latest, weather, onOpenChart = () => {} }) => {
                     name={sensorName}
                     value={latest?.[sensorName]}
                     config={config}
+                    comfortWord={(() => {
+                      const st = comfortState(latest?.[sensorName], resolveComfort(config, comfortDefaults));
+                      return st === 'ok' || st === 'unknown' ? null : COMFORT_WORD[st];
+                    })()}
                     onOpen={() => { if (!movedRef.current) onOpenChart(sensorName); movedRef.current = false; }}
                     onDragStart={handleDragStart(index)}
                     onDragEnd={handleDragEnd}
