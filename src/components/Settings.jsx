@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { HIVE_SIGN_IN_URL, ownerSignIn } from '../config/hive';
+import ComfortRanges from './ComfortRanges';
 import {
   Box,
   Card,
@@ -146,6 +147,8 @@ const describeSdrReset = (cmd, lastReadingSec) => {
 
 const Settings = ({ sensorConfig, latest, onRefresh }) => {
   const [settings, setSettings] = useState({});
+  const [ownerOk, setOwnerOk] = useState(false);
+  useEffect(() => { ownerSignIn().then((st) => setOwnerOk(st === 'owner')); }, []);
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
   const [hasChanges, setHasChanges] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -589,6 +592,9 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
           )}
         </CardContent>
       </Card>
+
+      {/* Comfort ranges */}
+      <ComfortRanges sensorConfig={sensorConfig} canEdit={ownerOk} onRefresh={onRefresh} />
 
       {/* Device Control */}
       <Card sx={{ boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)', mb: 2 }}>
