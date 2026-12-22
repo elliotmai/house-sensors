@@ -8,6 +8,7 @@ import {
   Box,
 } from '@mui/material';
 import { WHATS_NEW } from '../config/whatsNew';
+import { C } from '../config/theme.js';
 
 const STORAGE_KEY = 'pool-heater-monitor.whatsNewSeen';
 
@@ -107,7 +108,7 @@ function WhatsNew() {
             What's new
           </Typography>
           {!stacked && latest.date && (
-            <Typography variant="caption" sx={{ color: '#8e8e93' }}>
+            <Typography variant="caption" sx={{ color: C.mute }}>
               {latest.date}
             </Typography>
           )}
@@ -127,7 +128,7 @@ function WhatsNew() {
               {stacked && entry.date && (
                 <Typography
                   variant="caption"
-                  sx={{ px: 0.5, fontWeight: 600, color: '#8e8e93' }}
+                  sx={{ px: 0.5, fontWeight: 600, color: C.mute }}
                 >
                   {entry.date}
                 </Typography>
@@ -138,7 +139,7 @@ function WhatsNew() {
                     key={i}
                     sx={{
                       borderRadius: '12px',
-                      bgcolor: '#f8f9fa',
+                      bgcolor: C.page,
                       border: '0.5px solid rgba(0, 0, 0, 0.08)',
                       p: 1.5,
                       fontSize: '13px',

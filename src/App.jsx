@@ -24,11 +24,13 @@ import Logs from './components/Logs';
 import Settings from './components/Settings';
 import LoadingScreen from './components/LoadingScreen';
 import WhatsNew from './components/WhatsNew';
-import { fetchInitialData, fetchBackgroundData, countReportingSensors } from './services/api';
+import { fetchInitialData, fetchBackgroundData, countReportingSensors, fetchComfortDefaults } from './services/api';
+import { parseComfortDefaults, DEFAULT_COMFORT } from './config/comfort';
 import { setSensorConfig, getEnabledSensors } from './config/settingsUtils';
 import { CONFIG } from './config/config';
 import logo from './house-weather-logo-minimal.svg';
 import './App.css';
+import { C } from './config/theme.js';
 
 /** "3 days" / "4 hours" / "25 minutes" — for how long sensors have been quiet. */
 // The five screens, in order (the tab index is the position here).
@@ -68,7 +70,8 @@ function App() {
     historical: [],
     logs: [],
     sensorConfig: {},
-    diagnostics: null
+    diagnostics: null,
+    comfortDefaults: DEFAULT_COMFORT,
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -91,6 +94,9 @@ function App() {
       }));
       setSensorConfig(initial.sensorConfig);
       setLoading(false);
+
+      const comfort = parseComfortDefaults(await fetchComfortDefaults());
+      setData(prev => ({ ...prev, comfortDefaults: comfort }));
 
       const background = await fetchBackgroundData(selectedRange);
       setData(prev => ({
@@ -123,16 +129,23 @@ function App() {
   const renderTabContent = () => {
     switch (currentTab) {
       case 0:
-        return <Overview latest={data.latest} onOpenChart={(key) => { setChartFocus(key); setCurrentTab(1); }} />;
+        return <Overview
+          latest={data.latest}
+          historical={data.historical}
+          comfortDefaults={data.comfortDefaults}
+          onRefresh={refreshData}
+          onOpenChart={(key) => { setChartFocus(key); setCurrentTab(1); }}
+        />;
       case 1:
         return <Trends
           latest={data.latest}
           historical={data.historical}
+          comfortDefaults={data.comfortDefaults}
           onRangeChange={handleRangeChange}
           focus={chartFocus}
         />;
       case 2:
-        return <Stats sensorConfig={data.sensorConfig} latest={data.latest} />;
+        return <Stats sensorConfig={data.sensorConfig} latest={data.latest} comfortDefaults={data.comfortDefaults} />;
       case 3:
         return <Logs logs={data.logs} />;
       case 4:
@@ -185,7 +198,7 @@ function App() {
             alignItems: 'center',
             gap: 0.5,
             px: 3,
-            bgcolor: '#f2f2f7',
+            bgcolor: C.chrome,
             borderBottom: '1px solid rgba(0, 0, 0, 0.08)',
           } : {
             position: 'fixed',
@@ -199,7 +212,7 @@ function App() {
             gap: 0.5,
             px: 1.5,
             pt: 'calc(var(--safe-top, 0px) + 20px)',
-            bgcolor: '#f2f2f7',
+            bgcolor: C.chrome,
             borderRight: '1px solid rgba(0, 0, 0, 0.08)',
           }}
         >
@@ -207,7 +220,7 @@ function App() {
             {/* Inside Hive: Hive's button goes here on wide screens (the top bar, and its slot, are not shown). */}
             <span data-hive-slot hidden style={{ marginRight: '2px' }} />
             <img src={logo} alt="" style={{ height: 30, width: 30 }} />
-            <Typography sx={{ fontSize: '19px', fontWeight: 700, letterSpacing: '-0.5px', color: '#1c1c1e' }}>
+            <Typography sx={{ fontSize: '19px', fontWeight: 700, letterSpacing: '-0.5px', color: C.ink }}>
               House Sensors
             </Typography>
           </Box>
@@ -226,11 +239,11 @@ function App() {
                   borderRadius: '10px',
                   fontSize: '15px',
                   fontWeight: active ? 600 : 500,
-                  color: active ? '#fff' : '#3a3a3c',
-                  bgcolor: active ? '#007aff' : 'transparent',
+                  color: active ? '#fff' : C.inkSoft,
+                  bgcolor: active ? C.accent : 'transparent',
                   transition: 'background-color 0.15s ease',
-                  '&:hover': { bgcolor: active ? '#007aff' : 'rgba(0, 0, 0, 0.05)' },
-                  '&.Mui-focusVisible': { outline: '2px solid #007aff', outlineOffset: 2 },
+                  '&:hover': { bgcolor: active ? C.accent : 'rgba(0, 0, 0, 0.05)' },
+                  '&.Mui-focusVisible': { outline: `2px solid ${C.accent}`, outlineOffset: 2 },
                 }}
               >
                 <Icon sx={{ fontSize: 21 }} />
@@ -246,10 +259,9 @@ function App() {
       <AppBar
         position="fixed"
         sx={{
-          bgcolor: 'rgba(255, 255, 255, 0.95)',
-          backdropFilter: 'blur(20px)',
-          boxShadow: '0 0.5px 0 rgba(0, 0, 0, 0.1)',
-          color: '#1c1c1e'
+          bgcolor: 'rgba(255, 255, 255, 0.98)',
+          boxShadow: '0 0.5px 0 rgba(28, 48, 40, 0.1)',
+          color: C.ink
         }}
       >
         <Toolbar sx={{ minHeight: '44px !important', py: 0 }}>
@@ -282,8 +294,8 @@ function App() {
 
       {/* Content Area */}
       <Box sx={wide
-        ? { ml: topMenu ? 0 : `${RAIL}px`, pt: topMenu ? `${TOPBAR}px` : 2, minHeight: '100vh', display: 'flex', flexDirection: 'column' }
-        : { mt: '44px', minHeight: 'calc(100vh - 124px)' }}
+        ? { ml: topMenu ? 0 : `${RAIL}px`, pt: topMenu ? `${TOPBAR}px` : 2, minHeight: '100svh', display: 'flex', flexDirection: 'column' }
+        : { mt: '44px', minHeight: 'calc(100svh - 124px)' }}
       >
         {error && (
           <Box sx={{ p: 2 }}>
@@ -326,12 +338,16 @@ function App() {
             target="_blank"
             rel="noopener noreferrer"
             sx={{
-              fontSize: '11px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              minHeight: 44,
+              px: 1.5,
+              fontSize: '12px',
               fontWeight: 500,
-              color: '#8e8e93',
+              color: C.mute,
               textDecoration: 'none',
               transition: 'color 0.2s',
-              '&:hover': { color: '#007aff' },
+              '&:hover': { color: C.accent },
             }}
           >
             Report a bug or request a feature
@@ -339,7 +355,7 @@ function App() {
         </Box>
       </Box>
 
-      {/* Bottom Tab Bar */}
+      {/* Bottom Tab Bar: every label shows, not just the selected one */}
       {!wide && (
       <BottomNavigation
         value={currentTab}
@@ -350,48 +366,26 @@ function App() {
           bottom: 0,
           left: 0,
           right: 0,
-          bgcolor: 'rgba(255, 255, 255, 0.95)',
-          backdropFilter: 'blur(20px)',
+          bgcolor: 'rgba(255, 255, 255, 0.98)',
           borderTop: '0.5px solid rgba(0, 0, 0, 0.1)',
           height: 64,
           '& .MuiBottomNavigationAction-root': {
-            color: '#8e8e93',
-            minWidth: 'auto',
-            padding: '8px 12px',
-            '&.Mui-selected': {
-              color: '#007aff'
-            }
+            color: C.mute,
+            minWidth: 0,
+            minHeight: 44,
+            padding: '8px 4px',
+            '&.Mui-selected': { color: C.accent },
           },
-          '& .MuiBottomNavigationAction-label': {
-            fontSize: '10px',
+          '& .MuiBottomNavigationAction-label, & .MuiBottomNavigationAction-label.Mui-selected': {
+            fontSize: '12px',
             fontWeight: 500,
             mt: 0.5,
-            '&.Mui-selected': {
-              fontSize: '10px'
-            }
-          }
+          },
         }}
       >
-        <BottomNavigationAction
-          label="Overview"
-          icon={<Home />}
-        />
-        <BottomNavigationAction
-          label="Trends"
-          icon={<ShowChart />}
-        />
-        <BottomNavigationAction
-          label="Stats"
-          icon={<Insights />}
-        />
-        <BottomNavigationAction
-          label="Logs"
-          icon={<ListAlt />}
-        />
-        <BottomNavigationAction
-          label="Settings"
-          icon={<SettingsIcon />}
-        />
+        {TABS.map(({ label, Icon }) => (
+          <BottomNavigationAction key={label} label={label} icon={<Icon />} showLabel />
+        ))}
       </BottomNavigation>
       )}
 

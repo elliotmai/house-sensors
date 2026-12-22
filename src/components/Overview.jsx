@@ -3,7 +3,10 @@ import { Box, Card, CardContent, Grid, Typography, Chip, IconButton } from '@mui
 import { DragIndicator } from '@mui/icons-material';
 import { getSensorConfig, getEnabledSensors, isSensorEnabled } from '../config/settingsUtils';
 import ExportButton from './ExportButton';
+import RoomMap from './RoomMap';
+import { resolveComfort, comfortState, COMFORT_WORD } from '../config/comfort';
 import { round1 } from '../services/exportData';
+import { C } from '../config/theme.js';
 
 const SNAPSHOT_COLUMNS = [
   { key: 'timestamp', label: 'Timestamp' },
@@ -16,7 +19,7 @@ const SNAPSHOT_COLUMNS = [
 
 const STORAGE_KEY = 'sensorCardOrder';
 
-const SensorCard = ({ name, value, config, onOpen, onDragStart, onDragEnd, onDragOver, onDrop, isDragging, onTouchStart, onTouchMove, onTouchEnd }) => (
+const SensorCard = ({ name, value, config, comfortWord, onOpen, onDragStart, onDragEnd, onDragOver, onDrop, isDragging, onTouchStart, onTouchMove, onTouchEnd }) => (
   <Card
     draggable
     role="button"
@@ -40,8 +43,8 @@ const SensorCard = ({ name, value, config, onOpen, onDragStart, onDragEnd, onDra
       transition: 'opacity 0.2s ease, transform 0.2s ease',
       position: 'relative',
       width: { xs: '150px', md: '100%' },
-      height: { xs: '100px', md: '128px' },
-      borderLeft: { md: `4px solid ${config.color || '#007aff'}` },
+      minHeight: { xs: '120px', md: '128px' },
+      borderLeft: { md: `4px solid ${config.color || C.accent}` },
       display: 'flex',
       flexDirection: 'column',
       touchAction: 'none',
@@ -52,7 +55,7 @@ const SensorCard = ({ name, value, config, onOpen, onDragStart, onDragEnd, onDra
       },
       '&:hover': {
         transform: 'translateY(-2px)',
-        boxShadow: '0 4px 8px rgba(0, 0, 0, 0.1)',
+        boxShadow: '0 4px 8px rgba(28, 48, 40, 0.1)',
         '& .drag-handle': {
           opacity: 1
         }
@@ -72,7 +75,7 @@ const SensorCard = ({ name, value, config, onOpen, onDragStart, onDragEnd, onDra
       }}
       size="small"
     >
-      <DragIndicator sx={{ fontSize: 16, color: '#8e8e93' }} />
+      <DragIndicator sx={{ fontSize: 16, color: C.mute }} />
     </IconButton>
     <CardContent sx={{
       textAlign: 'center',
@@ -89,7 +92,7 @@ const SensorCard = ({ name, value, config, onOpen, onDragStart, onDragEnd, onDra
       <Typography
         variant="caption"
         sx={{
-          color: '#8e8e93',
+          color: C.mute,
           fontSize: '13px',
           fontWeight: 600,
           display: 'block',
@@ -106,7 +109,7 @@ const SensorCard = ({ name, value, config, onOpen, onDragStart, onDragEnd, onDra
         sx={{
           fontSize: { xs: '32px', md: '42px' },
           fontWeight: 700,
-          color: '#1c1c1e',
+          color: C.ink,
           letterSpacing: '-1px'
         }}
       >
@@ -116,13 +119,18 @@ const SensorCard = ({ name, value, config, onOpen, onDragStart, onDragEnd, onDra
           sx={{
             fontSize: '18px',
             fontWeight: 500,
-            color: '#8e8e93',
+            color: C.mute,
             ml: 0.5
           }}
         >
           °F
         </Typography>
       </Typography>
+      {comfortWord && (
+        <Typography variant="caption" sx={{ display: 'block', mt: 0.5, fontSize: 12, color: '#48484a', fontWeight: 600 }}>
+          {comfortWord}
+        </Typography>
+      )}
     </CardContent>
   </Card>
 );
@@ -146,8 +154,8 @@ const WeatherCard = ({ label, value, subtitle, badge, icon, onOpen }) => (
       <Typography
         variant="caption"
         sx={{
-          color: '#8e8e93',
-          fontSize: '11px',
+          color: C.mute,
+          fontSize: '12px',
           display: 'block',
           mb: 0.5
         }}
@@ -159,7 +167,7 @@ const WeatherCard = ({ label, value, subtitle, badge, icon, onOpen }) => (
         sx={{
           fontSize: '20px',
           fontWeight: 600,
-          color: '#1c1c1e'
+          color: C.ink
         }}
       >
         {value}
@@ -168,8 +176,8 @@ const WeatherCard = ({ label, value, subtitle, badge, icon, onOpen }) => (
         <Typography
           variant="caption"
           sx={{
-            fontSize: '10px',
-            color: '#8e8e93',
+            fontSize: '12px',
+            color: C.mute,
             display: 'block',
             mt: 0.5
           }}
@@ -182,14 +190,14 @@ const WeatherCard = ({ label, value, subtitle, badge, icon, onOpen }) => (
           label={badge.label}
           color={badge.color}
           size="small"
-          sx={{ mt: 0.5, height: '20px', fontSize: '11px' }}
+          sx={{ mt: 0.5, height: '20px', fontSize: '12px' }}
         />
       )}
     </CardContent>
   </Card>
 );
 
-const Overview = ({ latest, weather, onOpenChart = () => {} }) => {
+const Overview = ({ latest, weather, comfortDefaults, historical = [], onOpenChart = () => {}, onRefresh }) => {
   const SENSOR_CONFIG = getSensorConfig();
   const [draggedIndex, setDraggedIndex] = useState(null);
   const [sensorOrder, setSensorOrder] = useState([]);
@@ -385,16 +393,28 @@ const Overview = ({ latest, weather, onOpenChart = () => {} }) => {
       columnGap: 3,
       alignItems: 'start',
     }}>
+      {/* The house: rooms from the sensors, glowing by temperature */}
+      <Box sx={{ gridColumn: '1 / -1' }}>
+        <RoomMap
+          sensors={orderedSensors.map(([key, cfg]) => ({ key, cfg }))}
+          latest={latest}
+          historical={historical}
+          defaults={comfortDefaults}
+          onOpenChart={onOpenChart}
+          onRefresh={onRefresh}
+        />
+      </Box>
+
       {/* Temperature Sensors */}
       {orderedSensors.length > 0 ? (
-        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)' }}>
+        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
           <CardContent>
             <Typography
               variant="overline"
               sx={{
                 fontSize: '13px',
                 fontWeight: 600,
-                color: '#8e8e93',
+                color: C.mute,
                 letterSpacing: '0.5px',
                 mb: 1.5,
                 display: 'block',
@@ -415,8 +435,8 @@ const Overview = ({ latest, weather, onOpenChart = () => {} }) => {
               <Typography
                 variant="caption"
                 sx={{
-                  fontSize: '11px',
-                  color: '#8e8e93',
+                  fontSize: '12px',
+                  color: C.mute,
                   fontStyle: 'italic'
                 }}
               >
@@ -445,6 +465,10 @@ const Overview = ({ latest, weather, onOpenChart = () => {} }) => {
                     name={sensorName}
                     value={latest?.[sensorName]}
                     config={config}
+                    comfortWord={(() => {
+                      const st = comfortState(latest?.[sensorName], resolveComfort(config, comfortDefaults));
+                      return st === 'ok' || st === 'unknown' ? null : COMFORT_WORD[st];
+                    })()}
                     onOpen={() => { if (!movedRef.current) onOpenChart(sensorName); movedRef.current = false; }}
                     onDragStart={handleDragStart(index)}
                     onDragEnd={handleDragEnd}
@@ -461,13 +485,13 @@ const Overview = ({ latest, weather, onOpenChart = () => {} }) => {
           </CardContent>
         </Card>
       ) : (
-        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)' }}>
+        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
           <CardContent>
             <Typography
               variant="body2"
               sx={{
                 textAlign: 'center',
-                color: '#8e8e93',
+                color: C.mute,
                 py: 2
               }}
             >
@@ -479,14 +503,14 @@ const Overview = ({ latest, weather, onOpenChart = () => {} }) => {
 
       {/* Weather Information */}
       {weatherData && (
-        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)' }}>
+        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
           <CardContent>
             <Typography
               variant="overline"
               sx={{
                 fontSize: '13px',
                 fontWeight: 600,
-                color: '#8e8e93',
+                color: C.mute,
                 letterSpacing: '0.5px',
                 mb: 1.5,
                 display: 'block',
@@ -522,8 +546,8 @@ const Overview = ({ latest, weather, onOpenChart = () => {} }) => {
         sx={{
           gridColumn: '1 / -1',
           textAlign: 'center',
-          fontSize: '11px',
-          color: '#8e8e93',
+          fontSize: '12px',
+          color: C.mute,
           display: 'block',
           py: 1.5
         }}

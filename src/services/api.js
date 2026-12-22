@@ -1,5 +1,6 @@
 import { pool, poolHousehold } from '../config/hive';
 import { isSensorEnabled } from '../config/settingsUtils';
+import { C, SENSOR_COLORS } from '../config/theme.js';
 
 // Everything lives in Hive's `pool` schema (see config/hive.js). Reading is
 // open; changing anything takes a member of the pool's household, which the
@@ -133,11 +134,14 @@ export const fetchSensorConfig = async () => {
     rows.forEach(({ id: sensorId, data: config }) => {
       sensorConfig[sensorId] = {
         displayName: config.displayName || sensorId,
-        color: config.color || '#007aff',
+        color: config.color || C.accent,
         enabled: config.alive !== false, // Use 'alive' from DB as 'enabled' in app
         location: config.location || null,
         status: config.status || 'online',
         lastSeen: config.lastSeen || null,
+        comfortMin: typeof config.comfortMin === 'number' ? config.comfortMin : null,
+        comfortMax: typeof config.comfortMax === 'number' ? config.comfortMax : null,
+        comfortGroup: config.comfortGroup === 'pool' ? 'pool' : 'house',
       };
     });
 
@@ -159,6 +163,10 @@ export const updateSensorConfig = async (sensorId, config) => {
     if (config.color !== undefined) dbConfig.color = config.color;
     if (config.enabled !== undefined) dbConfig.alive = config.enabled !== false;
     if (config.location !== undefined) dbConfig.location = config.location;
+    // null clears an override, so the sensor goes back to its group default.
+    if (config.comfortMin !== undefined) dbConfig.comfortMin = config.comfortMin;
+    if (config.comfortMax !== undefined) dbConfig.comfortMax = config.comfortMax;
+    if (config.comfortGroup !== undefined) dbConfig.comfortGroup = config.comfortGroup;
 
     await saveSensor(sensorId, dbConfig);
     return true;
@@ -168,6 +176,26 @@ export const updateSensorConfig = async (sensorId, config) => {
   }
 };
 
+/** House and pool comfort defaults ({house:{min,max}, pool:{min,max}}), or null. */
+export const fetchComfortDefaults = async () => {
+  try {
+    return await getState('comfort');
+  } catch (error) {
+    console.error('Error fetching comfort defaults:', error);
+    return null;
+  }
+};
+
+/**
+ * Save the house/pool comfort defaults through a database function (see
+ * supabase/migrations), because pool.state is not writable from the browser.
+ */
+export const saveComfortDefaults = async (defaults) => {
+  const hid = await poolHousehold();
+  ok(await pool.rpc('set_comfort_defaults', { hid, defaults }));
+  return true;
+};
+
 /**
  * Create a new sensor configuration
  */
@@ -175,7 +203,7 @@ export const createSensorConfig = async (sensorId, config) => {
   try {
     const dbConfig = {
       displayName: config.displayName || sensorId,
-      color: config.color || '#007aff',
+      color: config.color || C.accent,
       alive: config.enabled !== false,
       location: config.location || null,
     };
@@ -203,10 +231,6 @@ const discoverAndEnsureSensors = async (latest, currentSensorConfig) => {
 
   const sensorKeys = Object.keys(latest).filter(key => isSensorKey(key, latest[key]));
 
-  const DEFAULT_COLORS = [
-    '#007aff', '#ff3b30', '#ffcc00', '#34c759', '#8e44ad',
-    '#dca225', '#f9abdf', '#00d4ff', '#ff6b6b', '#4ecdc4'
-  ];
 
   let hasNewSensors = false;
   const newSensorConfig = { ...currentSensorConfig };
@@ -217,7 +241,7 @@ const discoverAndEnsureSensors = async (latest, currentSensorConfig) => {
       hasNewSensors = true;
       const config = {
         displayName: sensorKey.replace(/([A-Z])/g, ' $1').trim(),
-        color: DEFAULT_COLORS[colorIndex % DEFAULT_COLORS.length],
+        color: SENSOR_COLORS[colorIndex % SENSOR_COLORS.length],
         enabled: true
       };
       newSensorConfig[sensorKey] = config;
