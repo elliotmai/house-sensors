@@ -64,5 +64,6 @@ export const muiComponents = {
   MuiOutlinedInput: { styleOverrides: { root: { minHeight: 44 }, input: { paddingTop: 12, paddingBottom: 12 } } },
   MuiInputBase: { styleOverrides: { input: { minHeight: 20 } } },
   MuiButton: { styleOverrides: { root: { minHeight: 44 }, sizeSmall: { minHeight: 44 } } },
+  MuiSwitch: { styleOverrides: { root: { height: 44 }, switchBase: { top: 3 }, input: { height: 44, top: -3 } } },
   MuiToggleButton: { styleOverrides: { sizeSmall: { minHeight: 44 } } },
 };
