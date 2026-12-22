@@ -9,6 +9,7 @@ import { fetchStatsBundle } from '../services/api';
 import { enabledSensorKeys, isSensorEnabled } from '../config/settingsUtils';
 import ExportButton from './ExportButton';
 import { round1 } from '../services/exportData';
+import { roomsFromSensors, timeInComfortByRoom, bestAndWorstDay } from '../config/house';
 
 const STATS_COLUMNS = [
   { key: 'sensor', label: 'Sensor' },
@@ -113,7 +114,7 @@ const RelRow = ({ label, color, uptime, sub, emphasize, topBorder }) => (
   </Box>
 );
 
-const Stats = ({ sensorConfig, latest }) => {
+const Stats = ({ sensorConfig, latest, comfortDefaults }) => {
   const [bundle, setBundle] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -239,6 +240,22 @@ const Stats = ({ sensorConfig, latest }) => {
     .sort((a, b) => b.current - a.current),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [primary, outdoorNow, avg7Of]);
+
+  // Time in comfort: each room against its own range (a room's range comes
+  // from its sensors), over the last 7 days of raw readings.
+  const comfortRooms = useMemo(() => roomsFromSensors(
+    Object.entries(sensorConfig || {})
+      .filter(([id]) => isSensorEnabled(id, sensorConfig))
+      .map(([key, cfg]) => ({ key, cfg })),
+  ), [sensorConfig, disabledKey]);
+  const comfortStats = useMemo(() => {
+    if (!bundle) return null;
+    return {
+      rooms: timeInComfortByRoom(bundle.raw7d, comfortRooms, comfortDefaults),
+      extremes: bestAndWorstDay(bundle.hourly30d, comfortRooms, comfortDefaults),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bundle, comfortRooms, comfortDefaults]);
 
   // Average temperature by hour of day (local), from 30d hourly buckets.
   const hourOfDay = useMemo(() => {
@@ -412,6 +429,39 @@ const Stats = ({ sensorConfig, latest }) => {
                 <Typography sx={{ width: 74, textAlign: 'right', fontSize: '11px', color: '#8e8e93' }}>{r.avg7 != null ? `7d ${f1(r.avg7)}` : ''}</Typography>
               </Box>
             ))}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Time in comfort, per room, and the best and worst day */}
+      {comfortStats && comfortStats.rooms.length > 0 && (
+        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)' }}>
+          <CardContent>
+            <SectionTitle>Time in Comfort (7d)</SectionTitle>
+            <Typography sx={{ fontSize: '11px', color: '#8e8e93', textAlign: 'center', mb: 1 }}>
+              Share of readings inside each room's own comfort range.
+            </Typography>
+            {comfortStats.rooms.map((r, i) => (
+              <Box key={r.name} sx={{ py: 0.75, borderTop: i > 0 ? '1px solid rgba(0,0,0,0.05)' : 'none' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.5 }}>
+                  <Typography sx={{ flex: 1, fontSize: '14px', fontWeight: 600, color: '#1c1c1e', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</Typography>
+                  <Typography sx={{ fontSize: '13px', fontWeight: 700, color: r.share == null ? '#8e8e93' : '#1c1c1e', fontVariantNumeric: 'tabular-nums' }}>
+                    {r.share == null ? 'No readings' : `${Math.round(r.share * 100)}%`}
+                  </Typography>
+                </Box>
+                <Box role="img" aria-label={r.share == null ? `${r.name}: no readings` : `${r.name}: ${Math.round(r.share * 100)} percent of readings in range`}
+                  sx={{ height: 6, borderRadius: 3, bgcolor: '#eee', overflow: 'hidden' }}>
+                  <Box sx={{ width: `${r.share == null ? 0 : Math.round(r.share * 100)}%`, height: '100%', bgcolor: '#3f9c8a' }} />
+                </Box>
+                {r.share != null && <Typography sx={{ fontSize: '10px', color: '#8e8e93', mt: 0.25 }}>{r.samples} readings</Typography>}
+              </Box>
+            ))}
+            {comfortStats.extremes && (
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, justifyContent: 'center', mt: 1.5 }}>
+                <FunFact icon={<Sensors />} color="#3f9c8a" label="Best day" value={`${Math.round(comfortStats.extremes.best.share * 100)}%`} sub={`in range · ${fmtDate(comfortStats.extremes.best.unix)}`} />
+                <FunFact icon={<SwapVert />} color="#d4552b" label="Worst day" value={`${Math.round(comfortStats.extremes.worst.share * 100)}%`} sub={`in range · ${fmtDate(comfortStats.extremes.worst.unix)}`} />
+              </Box>
+            )}
           </CardContent>
         </Card>
       )}
