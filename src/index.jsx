@@ -1,18 +1,21 @@
 import React from 'react';
+import './index.css';
 import ReactDOM from 'react-dom/client';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import App from './App';
+import { C, muiComponents } from './config/theme.js';
 
 const theme = createTheme({
   palette: {
     primary: {
-      main: '#007aff',
+      main: C.accent,
     },
     background: {
-      default: '#f8f9fa',
+      default: C.page,
     },
   },
+  components: muiComponents,
   typography: {
     fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
   },

@@ -6,6 +6,7 @@
  * a room exists only if a sensor says it is there.
  */
 import { comfortState, comfortGroupOf, resolveComfort, timeInComfort } from './comfort.js';
+import { C } from './theme.js';
 
 /** Common room names, in the order a house usually reads (kitchen next to living room, etc.). */
 const ROOM_ORDER = [
@@ -198,7 +199,7 @@ export const comfortBands = (visibleKeys, sensorConfig, defaults) =>
     .map((key) => {
       const cfg = sensorConfig[key];
       const range = resolveComfort(cfg, defaults);
-      return { key, min: range.min, max: range.max, color: cfg.color || '#007aff', source: range.source };
+      return { key, min: range.min, max: range.max, color: cfg.color || C.accent, source: range.source };
     });
 
 /**

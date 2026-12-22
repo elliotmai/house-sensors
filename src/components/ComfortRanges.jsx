@@ -7,6 +7,7 @@ import {
   DEFAULT_COMFORT, parseComfortDefaults, resolveComfort, describeComfort,
   countInheriting, countOwnRange, isValidRange,
 } from '../config/comfort';
+import { C } from '../config/theme.js';
 
 const GROUP_LABEL = { house: 'House rooms', pool: 'Pool' };
 
@@ -97,12 +98,12 @@ const ComfortRanges = ({ sensorConfig, canEdit, onRefresh }) => {
   };
 
   return (
-    <Card sx={{ boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)', mb: 2 }}>
+    <Card sx={{ boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)', mb: 2 }}>
       <CardContent>
-        <Typography variant="h6" sx={{ fontSize: '17px', fontWeight: 600, color: '#1c1c1e', mb: 0.5 }}>
+        <Typography variant="h6" sx={{ fontSize: '17px', fontWeight: 600, color: C.ink, mb: 0.5 }}>
           Comfort ranges
         </Typography>
-        <Typography variant="body2" sx={{ color: '#6e6e73', mb: 2, maxWidth: '65ch' }}>
+        <Typography variant="body2" sx={{ color: C.mute, mb: 2, maxWidth: '65ch' }}>
           A room is too cold below its range and too warm above it. Each sensor uses its group default unless you give it its own range.
         </Typography>
 
@@ -132,7 +133,7 @@ const ComfortRanges = ({ sensorConfig, canEdit, onRefresh }) => {
               Save default
             </Button>
             {!draftValid(group) && (
-              <Typography id={`comfort-help-${group}`} variant="caption" sx={{ color: '#6e6e73' }}>
+              <Typography id={`comfort-help-${group}`} variant="caption" sx={{ color: C.mute }}>
                 Enter a min below max, between 32 and 120 °F.
               </Typography>
             )}
@@ -150,7 +151,7 @@ const ComfortRanges = ({ sensorConfig, canEdit, onRefresh }) => {
 
         <Box sx={{ borderTop: '1px solid rgba(0, 0, 0, 0.08)', pt: 2 }}>
           {sensors.length === 0 && (
-            <Typography variant="body2" sx={{ color: '#6e6e73' }}>No sensors yet.</Typography>
+            <Typography variant="body2" sx={{ color: C.mute }}>No sensors yet.</Typography>
           )}
           {sensors.map(([id, cfg]) => {
             const resolved = resolveComfort(cfg, defaults);
@@ -160,7 +161,7 @@ const ComfortRanges = ({ sensorConfig, canEdit, onRefresh }) => {
               <Box key={id} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', py: 1.25, borderBottom: '1px solid rgba(0, 0, 0, 0.06)' }}>
                 <Box sx={{ flex: '1 1 160px', minWidth: 0 }}>
                   <Typography sx={{ fontWeight: 600 }}>{cfg.displayName || id}</Typography>
-                  <Typography variant="body2" sx={{ color: '#6e6e73' }}>{describeComfort(resolved)}</Typography>
+                  <Typography variant="body2" sx={{ color: C.mute }}>{describeComfort(resolved)}</Typography>
                 </Box>
                 <TextField
                   select size="small" label="Range" value={mode} disabled={!canEdit || busy}
@@ -195,7 +196,7 @@ const ComfortRanges = ({ sensorConfig, canEdit, onRefresh }) => {
         </Box>
 
         {message && (
-          <Typography role="status" variant="body2" sx={{ mt: 1.5, color: '#1c1c1e' }}>{message}</Typography>
+          <Typography role="status" variant="body2" sx={{ mt: 1.5, color: C.ink }}>{message}</Typography>
         )}
       </CardContent>
     </Card>

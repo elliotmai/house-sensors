@@ -16,11 +16,11 @@ const noise = (a) => (rand() - 0.5) * a;
 
 const CONFIG = {
   OriaID4410: { displayName: 'Living room', color: '#F0703F', enabled: true, location: 'Living room', status: 'online', lastSeen: NOW - 120, comfortMin: null, comfortMax: null, comfortGroup: 'house' },
-  OriaID4411: { displayName: 'Kitchen', color: '#E9A23B', enabled: true, location: 'Kitchen', status: 'online', lastSeen: NOW - 200, comfortMin: null, comfortMax: null, comfortGroup: 'house' },
+  OriaID4411: { displayName: 'Kitchen', color: '#C2572E', enabled: true, location: 'Kitchen', status: 'online', lastSeen: NOW - 200, comfortMin: null, comfortMax: null, comfortGroup: 'house' },
   OriaID4412: { displayName: 'Bedroom', color: '#8FD9C4', enabled: true, location: 'Bedroom', status: 'online', lastSeen: NOW - 90, comfortMin: 64, comfortMax: 70, comfortGroup: 'house' },
   OriaID4413: { displayName: 'Office', color: '#A7C7B4', enabled: true, location: 'Office', status: 'online', lastSeen: NOW - 300, comfortMin: null, comfortMax: null, comfortGroup: 'house' },
   OriaID4414: { displayName: 'Bath', color: '#D9A08A', enabled: true, location: 'Bath', status: 'online', lastSeen: NOW - 150, comfortMin: null, comfortMax: null, comfortGroup: 'house' },
-  OriaID4415: { displayName: 'Nursery', color: '#C7B8E0', enabled: true, location: 'Nursery', status: 'online', lastSeen: NOW - 60, comfortMin: null, comfortMax: null, comfortGroup: 'house' },
+  OriaID4415: { displayName: 'Nursery', color: '#7FA88B', enabled: true, location: 'Nursery', status: 'online', lastSeen: NOW - 60, comfortMin: null, comfortMax: null, comfortGroup: 'house' },
   OriaID4416: { displayName: 'Garage', color: '#8E8E93', enabled: true, location: 'Garage', status: 'offline', lastSeen: NOW - 4 * HOUR, comfortMin: null, comfortMax: null, comfortGroup: 'house' },
   OriaID4417: { displayName: 'Shed', color: '#8E8E93', enabled: false, location: 'Shed', status: 'online', lastSeen: NOW - 500, comfortMin: null, comfortMax: null, comfortGroup: 'house' },
   WaterProbe1: { displayName: 'Pool', color: '#5BB8A6', enabled: true, location: 'Pool', status: 'online', lastSeen: NOW - 100, comfortMin: null, comfortMax: null, comfortGroup: 'pool' },
