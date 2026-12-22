@@ -138,6 +138,9 @@ export const fetchSensorConfig = async () => {
         location: config.location || null,
         status: config.status || 'online',
         lastSeen: config.lastSeen || null,
+        comfortMin: typeof config.comfortMin === 'number' ? config.comfortMin : null,
+        comfortMax: typeof config.comfortMax === 'number' ? config.comfortMax : null,
+        comfortGroup: config.comfortGroup === 'pool' ? 'pool' : 'house',
       };
     });
 
@@ -159,6 +162,10 @@ export const updateSensorConfig = async (sensorId, config) => {
     if (config.color !== undefined) dbConfig.color = config.color;
     if (config.enabled !== undefined) dbConfig.alive = config.enabled !== false;
     if (config.location !== undefined) dbConfig.location = config.location;
+    // null clears an override, so the sensor goes back to its group default.
+    if (config.comfortMin !== undefined) dbConfig.comfortMin = config.comfortMin;
+    if (config.comfortMax !== undefined) dbConfig.comfortMax = config.comfortMax;
+    if (config.comfortGroup !== undefined) dbConfig.comfortGroup = config.comfortGroup;
 
     await saveSensor(sensorId, dbConfig);
     return true;
@@ -166,6 +173,26 @@ export const updateSensorConfig = async (sensorId, config) => {
     console.error('Error updating sensor config:', error);
     return false;
   }
+};
+
+/** House and pool comfort defaults ({house:{min,max}, pool:{min,max}}), or null. */
+export const fetchComfortDefaults = async () => {
+  try {
+    return await getState('comfort');
+  } catch (error) {
+    console.error('Error fetching comfort defaults:', error);
+    return null;
+  }
+};
+
+/**
+ * Save the house/pool comfort defaults through a database function (see
+ * supabase/migrations), because pool.state is not writable from the browser.
+ */
+export const saveComfortDefaults = async (defaults) => {
+  const hid = await poolHousehold();
+  ok(await pool.rpc('set_comfort_defaults', { hid, defaults }));
+  return true;
 };
 
 /**

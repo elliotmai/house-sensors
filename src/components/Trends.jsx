@@ -1,10 +1,12 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Box, Card, CardContent, Typography, ToggleButtonGroup, ToggleButton, Chip, IconButton } from '@mui/material';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceArea } from 'recharts';
 import { ArrowBack, ArrowForward, Visibility, VisibilityOff } from '@mui/icons-material';
 import { getSensorConfig, getEnabledSensors, isSensorEnabled } from '../config/settingsUtils';
 import ExportButton from './ExportButton';
 import { round1 } from '../services/exportData';
+import { comfortBands, hourOfDayAverages } from '../config/house';
+import { resolveComfort, comfortState, COMFORT_WORD } from '../config/comfort';
 
 // Each selectable window maps to (a) which tier/range App should fetch and
 // (b) an optional fixed sub-window (in hours) that we page through client-side.
@@ -27,7 +29,44 @@ const RANGE_NOTE = {
   '1y': 'daily averages',
 };
 
-const Trends = ({ latest, historical, onRangeChange, focus = null }) => {
+// Keys match comfortState: 'low' (too cold), 'ok', 'high' (too warm), 'unknown' (no reading).
+const HEAT = { low: '#3f9c8a', ok: '#d9d2c3', high: '#d4552b', unknown: 'transparent' };
+const hourLabelShort = (h) => (h === 0 ? '12a' : h < 12 ? `${h}a` : h === 12 ? '12p' : `${h - 12}p`);
+
+/** One sensor's 24 hours as coloured cells. Words in the label, so colour is not the only cue. */
+const HeatStrip = ({ name, rows, sensorKey, range }) => {
+  const hours = hourOfDayAverages(rows, sensorKey);
+  const withData = hours.filter((h) => h.avg != null);
+  const warmest = withData.reduce((a, b) => (b.avg > a.avg ? b : a), withData[0]);
+  const coolest = withData.reduce((a, b) => (b.avg < a.avg ? b : a), withData[0]);
+  const summary = withData.length
+    ? `${name} by hour: warmest around ${hourLabelShort(warmest.hour)}, coolest around ${hourLabelShort(coolest.hour)}.`
+    : `${name}: no readings by hour.`;
+  return (
+    <Box sx={{ mb: 1.5 }}>
+      <Typography sx={{ fontSize: '12px', fontWeight: 600, color: '#1c1c1e', mb: 0.5 }}>
+        {name} <Box component="span" sx={{ fontWeight: 400, color: '#6e6e73' }}>· range {range.min}–{range.max}°F</Box>
+      </Typography>
+      <Box role="img" aria-label={summary} sx={{ display: 'grid', gridTemplateColumns: 'repeat(24, minmax(0, 1fr))', gap: '2px' }}>
+        {hours.map((h) => {
+          const st = h.avg == null ? 'unknown' : comfortState(h.avg, range);
+          return (
+            <Box key={h.hour} title={h.avg == null ? `${hourLabelShort(h.hour)}: no reading` : `${hourLabelShort(h.hour)}: ${h.avg.toFixed(1)}°F, ${COMFORT_WORD[st]}`}
+              sx={{ height: 22, borderRadius: '3px', bgcolor: HEAT[st],
+                border: st === 'unknown' ? '1px dashed #c7c7cc' : 'none' }} />
+          );
+        })}
+      </Box>
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', mt: 0.25 }}>
+        {['12a', '6a', '12p', '6p'].map((t) => (
+          <Typography key={t} sx={{ fontSize: '10px', color: '#6e6e73' }}>{t}</Typography>
+        ))}
+      </Box>
+    </Box>
+  );
+};
+
+const Trends = ({ latest, historical, comfortDefaults, onRangeChange, focus = null }) => {
   const [windowKey, setWindowKey] = useState('24h');
   const [offset, setOffset] = useState(0); // how many windows back from now
 
@@ -269,6 +308,9 @@ const Trends = ({ latest, historical, onRangeChange, focus = null }) => {
                       <Line key={sensorName} type="monotone" dataKey={sensorName} stroke={config.color} strokeWidth={2} name={config.displayName} dot={false} activeDot={{ r: 4 }} connectNulls />
                     )
                   )}
+                  {comfortBands(Object.keys(aliveSensors).filter((k) => visibleLines[k]), aliveSensors, comfortDefaults).map((b) => (
+                    <ReferenceArea key={`band-${b.key}`} y1={b.min} y2={b.max} fill={b.color} fillOpacity={0.09} stroke="none" ifOverflow="extendDomain" />
+                  ))}
                   {visibleLines['outdoor_temp'] && hasOutdoorData && (
                     <Line type="monotone" dataKey="outdoor_temp" stroke="gray" strokeWidth={2} strokeDasharray="5 5" name="Outdoor Temp" dot={false} connectNulls />
                   )}
@@ -282,6 +324,24 @@ const Trends = ({ latest, historical, onRangeChange, focus = null }) => {
           </Box>
         </CardContent>
       </Card>
+
+      {/* Hour-of-day heat strip: one row per visible sensor, coloured by its own comfort range. */}
+      {(win.fetch === '7d' || win.fetch === '30d') && (
+        <Card sx={{ mt: 1.5, boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)' }}>
+          <CardContent>
+            <Typography sx={{ fontSize: '13px', fontWeight: 600, color: '#1c1c1e', mb: 0.5 }}>By hour of day</Typography>
+            <Typography sx={{ fontSize: '11px', color: '#6e6e73', mb: 1.5 }}>
+              Average for each hour across these readings. Blue-green is too cold, orange is too warm, grey is in range.
+            </Typography>
+            {Object.keys(aliveSensors).filter((k) => visibleLines[k]).length === 0 && (
+              <Typography sx={{ fontSize: '12px', color: '#6e6e73' }}>Turn on a sensor above to see its hours.</Typography>
+            )}
+            {Object.keys(aliveSensors).filter((k) => visibleLines[k]).map((key) => (
+              <HeatStrip key={key} name={aliveSensors[key].displayName} rows={rows} sensorKey={key} range={resolveComfort(aliveSensors[key], comfortDefaults)} />
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       <Typography variant="caption" sx={{ textAlign: 'center', fontSize: '11px', color: '#8e8e93', display: 'block', py: 1.5 }}>
         Last updated: {latest?.timestamp ? new Date(latest.timestamp).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Never'}

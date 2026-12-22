@@ -24,7 +24,8 @@ import Logs from './components/Logs';
 import Settings from './components/Settings';
 import LoadingScreen from './components/LoadingScreen';
 import WhatsNew from './components/WhatsNew';
-import { fetchInitialData, fetchBackgroundData, countReportingSensors } from './services/api';
+import { fetchInitialData, fetchBackgroundData, countReportingSensors, fetchComfortDefaults } from './services/api';
+import { parseComfortDefaults, DEFAULT_COMFORT } from './config/comfort';
 import { setSensorConfig, getEnabledSensors } from './config/settingsUtils';
 import { CONFIG } from './config/config';
 import logo from './house-weather-logo-minimal.svg';
@@ -68,7 +69,8 @@ function App() {
     historical: [],
     logs: [],
     sensorConfig: {},
-    diagnostics: null
+    diagnostics: null,
+    comfortDefaults: DEFAULT_COMFORT,
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -91,6 +93,9 @@ function App() {
       }));
       setSensorConfig(initial.sensorConfig);
       setLoading(false);
+
+      const comfort = parseComfortDefaults(await fetchComfortDefaults());
+      setData(prev => ({ ...prev, comfortDefaults: comfort }));
 
       const background = await fetchBackgroundData(selectedRange);
       setData(prev => ({
@@ -123,16 +128,23 @@ function App() {
   const renderTabContent = () => {
     switch (currentTab) {
       case 0:
-        return <Overview latest={data.latest} onOpenChart={(key) => { setChartFocus(key); setCurrentTab(1); }} />;
+        return <Overview
+          latest={data.latest}
+          historical={data.historical}
+          comfortDefaults={data.comfortDefaults}
+          onRefresh={refreshData}
+          onOpenChart={(key) => { setChartFocus(key); setCurrentTab(1); }}
+        />;
       case 1:
         return <Trends
           latest={data.latest}
           historical={data.historical}
+          comfortDefaults={data.comfortDefaults}
           onRangeChange={handleRangeChange}
           focus={chartFocus}
         />;
       case 2:
-        return <Stats sensorConfig={data.sensorConfig} latest={data.latest} />;
+        return <Stats sensorConfig={data.sensorConfig} latest={data.latest} comfortDefaults={data.comfortDefaults} />;
       case 3:
         return <Logs logs={data.logs} />;
       case 4:

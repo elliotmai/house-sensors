@@ -12,6 +12,18 @@
  */
 export const WHATS_NEW = [
   {
+    version: '2026.12.22',
+    date: 'December 2026',
+    items: [
+      '🗺️ Overview now opens with a map of the house. Each room glows warm or cool by its temperature, the pool sits beside it, and the sky shows the outside weather. Tap a room for its last 24 hours and its comfort range, or switch to List for the same rooms as rows.',
+      '⏪ Drag the bar under the map to replay the last week, room by room, and press Live to come back to now.',
+      '🎯 Every room has its own comfort range. Set it on the room, or set the house and pool defaults in Settings. A default change tells you how many rooms follow it and how many keep their own, and Undo puts it back.',
+      '📈 Trends shades each visible sensor’s comfort range in that sensor’s colour, and adds a 24-hour strip showing which hours ran warm or cold.',
+      '📊 Stats shows how much of the last week each room spent in its range, and your best and worst day.',
+      '🧾 Logs: tap a level or a time range to filter, search several words at once, open a line to read all of it, and copy a line to send to someone.',
+    ],
+  },
+  {
     version: '2026.12.07',
     date: 'December 2026',
     items: [
