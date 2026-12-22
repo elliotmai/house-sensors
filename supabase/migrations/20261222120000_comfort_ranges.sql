@@ -23,8 +23,8 @@
 --    'house' nulled 'pool'. It now merges: only the groups provided change.
 
 -- 1. Allow the 'comfort' key on pool.state.
-alter table pool.state drop constraint if exists pool_state_key_check;
-alter table pool.state add constraint pool_state_key_check check (key in (
+alter table pool.state drop constraint if exists state_key_check;
+alter table pool.state add constraint state_key_check check (key in (
   'live', 'diagnostics', 'sdr_recovery', 'stats/records',
   'commands/restart', 'commands/reset_sdr', 'non-weather-latest', 'comfort'
 ));
