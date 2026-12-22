@@ -5,7 +5,7 @@ import {
 } from '../services/api';
 import {
   DEFAULT_COMFORT, parseComfortDefaults, resolveComfort, describeComfort,
-  countInheriting, isValidRange,
+  countInheriting, countOwnRange, isValidRange,
 } from '../config/comfort';
 
 const GROUP_LABEL = { house: 'House rooms', pool: 'Pool' };
@@ -37,14 +37,18 @@ const ComfortRanges = ({ sensorConfig, canEdit, onRefresh }) => {
   const draftValid = (g) => isValidRange(Number(draft[g].min), Number(draft[g].max))
     && draft[g].min !== '' && draft[g].max !== '';
 
-  const applyDefaults = async (next, label, previous) => {
+  // `undoable` is false for the Undo itself, so Undo does not offer Undo again.
+  const applyDefaults = async (next, previous, { undoable = true, prefix = 'Updated' } = {}) => {
     setBusy(true);
     try {
       await saveComfortDefaults(next);
       setDefaults(next);
       const moved = ['house', 'pool'].reduce((n, g) => n + (previous[g].min !== next[g].min || previous[g].max !== next[g].max
         ? countInheriting(sensorConfig, g, next) : 0), 0);
-      setUndo({ previous, message: `${label} saved. ${moved} ${moved === 1 ? 'room' : 'rooms'} changed.` });
+      const own = countOwnRange(sensorConfig);
+      const message = `${prefix} ${moved} ${moved === 1 ? 'room' : 'rooms'}, ${own} keep${own === 1 ? 's' : ''} their own.`;
+      setUndo(undoable ? { previous, message } : null);
+      if (!undoable) setMessage(message);
       if (onRefresh) onRefresh();
     } catch (error) {
       console.error('Saving comfort defaults failed:', error);
@@ -56,14 +60,14 @@ const ComfortRanges = ({ sensorConfig, canEdit, onRefresh }) => {
 
   const saveGroup = (group) => {
     const next = { ...defaults, [group]: { min: Number(draft[group].min), max: Number(draft[group].max) } };
-    applyDefaults(next, `${GROUP_LABEL[group]} range`, defaults);
+    applyDefaults(next, defaults);
   };
 
   const undoLast = () => {
     if (!undo) return;
     const restore = undo.previous;
     setUndo(null);
-    applyDefaults(restore, 'Undo', defaults);
+    applyDefaults(restore, defaults, { undoable: false, prefix: 'Restored' });
   };
 
   const saveSensorRange = async (id, cfg, mode) => {
