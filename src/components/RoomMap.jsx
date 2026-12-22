@@ -163,7 +163,7 @@ const RoomMap = ({ sensors, latest, historical, defaults, onOpenChart = () => {}
             <ButtonBase key={key} onClick={() => setView(key)} aria-pressed={view === key}
               sx={{ minHeight: 44, px: 1.5, gap: 0.75, borderRadius: '999px', fontSize: 14, fontWeight: 600,
                 bgcolor: view === key ? PALETTE.plaster : 'transparent', color: view === key ? PALETTE.night : C.inkSoft,
-                '&.Mui-focusVisible': { outline: '2px solid #007aff', outlineOffset: 2 } }}>
+                '&.Mui-focusVisible': { outline: `2px solid ${C.accent}`, outlineOffset: 2 } }}>
               <Icon sx={{ fontSize: 18 }} aria-hidden="true" />
               {label}
             </ButtonBase>
@@ -195,7 +195,7 @@ const RoomMap = ({ sensors, latest, historical, defaults, onOpenChart = () => {}
                       <Typography component="span" sx={{ fontFamily: 'Georgia, "Times New Roman", serif', fontSize: 24, lineHeight: 1, color: PALETTE.plaster, fontVariantNumeric: 'tabular-nums' }}>
                         {temp}
                       </Typography>
-                      <Typography component="span" sx={{ fontSize: 11, fontWeight: 600, color: TONE_COLOR[r?.tone || 'none'] }}>
+                      <Typography component="span" sx={{ fontSize: 12, fontWeight: 600, color: TONE_COLOR[r?.tone || 'none'] }}>
                         {word}
                       </Typography>
                     </ButtonBase>
@@ -213,7 +213,7 @@ const RoomMap = ({ sensors, latest, historical, defaults, onOpenChart = () => {}
                       <Typography component="span" sx={{ fontFamily: 'Georgia, "Times New Roman", serif', fontSize: 24, lineHeight: 1, color: PALETTE.plaster, fontVariantNumeric: 'tabular-nums' }}>
                         {pool.avg == null ? '--' : `${Math.round(pool.avg)}°`}
                       </Typography>
-                      <Typography component="span" sx={{ fontSize: 11, color: PALETTE.mute }}>
+                      <Typography component="span" sx={{ fontSize: 12, color: PALETTE.mute }}>
                         {pool.trend ? `${pool.trend[0].toUpperCase()}${pool.trend.slice(1)}` : TONE_WORD[pool.tone]}
                       </Typography>
                     </Box>

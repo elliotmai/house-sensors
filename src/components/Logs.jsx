@@ -92,18 +92,18 @@ const LogItem = ({ log, query }) => {
   };
 
   return (
-    <Card sx={{ mb: 1, boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)', border: '1px solid rgba(0, 0, 0, 0.06)' }}>
+    <Card sx={{ mb: 1, boxShadow: '0 1px 2px rgba(28, 48, 40, 0.05)', border: '1px solid rgba(28, 48, 40, 0.06)' }}>
       <ButtonBase
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls={detailsId}
-        sx={{ display: 'flex', width: '100%', textAlign: 'left', alignItems: 'flex-start', gap: 1.5, p: 1.5, minHeight: 44, boxSizing: 'border-box', '&.Mui-focusVisible': { outline: '2px solid #007aff', outlineOffset: -2 } }}
+        sx={{ display: 'flex', width: '100%', textAlign: 'left', alignItems: 'flex-start', gap: 1.5, p: 1.5, minHeight: 44, boxSizing: 'border-box', '&.Mui-focusVisible': { outline: `2px solid ${C.accent}`, outlineOffset: -2 } }}
       >
         <Box sx={{ width: 28, height: 28, borderRadius: '8px', bgcolor: color, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
           <Icon aria-hidden="true" sx={{ fontSize: 16 }} />
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography component="span" sx={{ display: 'block', fontSize: 11, color: C.mute, mb: 0.25 }}>
+          <Typography component="span" sx={{ display: 'block', fontSize: 12, color: C.mute, mb: 0.25 }}>
             {fmtShort(log.timestamp)} · {word}
           </Typography>
           <Typography component="span" sx={{
@@ -147,7 +147,7 @@ const chipSx = (active) => ({
   color: active ? '#ffffff' : C.ink,
   border: '1px solid rgba(0, 0, 0, 0.14)',
   '&:hover': { bgcolor: active ? C.ink : 'rgba(0, 0, 0, 0.04)' },
-  '&.Mui-focusVisible': { outline: '2px solid #007aff', outlineOffset: 2 },
+  '&.Mui-focusVisible': { outline: `2px solid ${C.accent}`, outlineOffset: 2 },
 });
 
 const Logs = ({ logs }) => {
@@ -199,7 +199,7 @@ const Logs = ({ logs }) => {
 
   return (
     <Box sx={{ p: 2, maxWidth: '760px', mx: 'auto', boxSizing: 'border-box' }}>
-      <Card sx={{ mb: 2, boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)' }}>
+      <Card sx={{ mb: 2, boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
         <CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 } }}>
           <TextField
             fullWidth

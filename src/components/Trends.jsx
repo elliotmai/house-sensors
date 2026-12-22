@@ -60,7 +60,7 @@ const HeatStrip = ({ name, rows, sensorKey, range }) => {
       </Box>
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', mt: 0.25 }}>
         {['12a', '6a', '12p', '6p'].map((t) => (
-          <Typography key={t} sx={{ fontSize: '10px', color: C.mute }}>{t}</Typography>
+          <Typography key={t} sx={{ fontSize: '12px', color: C.mute }}>{t}</Typography>
         ))}
       </Box>
     </Box>
@@ -206,7 +206,7 @@ const Trends = ({ latest, historical, comfortDefaults, onRangeChange, focus = nu
           sx={{
             flexWrap: 'wrap', justifyContent: 'center',
             '& .MuiToggleButton-root': {
-              fontSize: '11px', px: 1.5, py: 0.5, textTransform: 'none',
+              fontSize: '12px', px: 1.5, py: 0.5, textTransform: 'none',
               color: C.mute, borderColor: 'rgba(0, 0, 0, 0.12)',
               '&.Mui-selected': { backgroundColor: C.accent, color: 'white', '&:hover': { backgroundColor: C.accentHover } },
             },
@@ -224,11 +224,11 @@ const Trends = ({ latest, historical, comfortDefaults, onRangeChange, focus = nu
               <ArrowBack fontSize="small" />
             </IconButton>
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 220 }}>
-              <Typography variant="caption" sx={{ fontSize: '11px', color: C.ink, fontWeight: 500, textAlign: 'center' }}>
+              <Typography variant="caption" sx={{ fontSize: '12px', color: C.ink, fontWeight: 500, textAlign: 'center' }}>
                 {windowLabel}
               </Typography>
               {offset > 0 && (
-                <Typography variant="caption" onClick={() => setOffset(0)} sx={{ fontSize: '10px', color: C.accent, cursor: 'pointer', textDecoration: 'underline' }}>
+                <Typography variant="caption" onClick={() => setOffset(0)} sx={{ fontSize: '12px', color: C.accent, cursor: 'pointer', textDecoration: 'underline' }}>
                   Jump to now
                 </Typography>
               )}
@@ -238,11 +238,11 @@ const Trends = ({ latest, historical, comfortDefaults, onRangeChange, focus = nu
             </IconButton>
           </Box>
         ) : (
-          <Typography variant="caption" sx={{ fontSize: '11px', color: C.mute }}>{windowLabel}</Typography>
+          <Typography variant="caption" sx={{ fontSize: '12px', color: C.mute }}>{windowLabel}</Typography>
         )}
 
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Typography variant="caption" sx={{ fontSize: '10px', color: shown.length ? C.mute : C.alert }}>
+          <Typography variant="caption" sx={{ fontSize: '12px', color: shown.length ? C.mute : C.alert }}>
             {shown.length ? `${shown.length} reading${shown.length !== 1 ? 's' : ''}` : 'No data for this window'}
           </Typography>
           <ExportButton
@@ -265,7 +265,7 @@ const Trends = ({ latest, historical, comfortDefaults, onRangeChange, focus = nu
             sx={{
               backgroundColor: visibleLines[sensorName] ? config.color : '#e0e0e0',
               color: visibleLines[sensorName] ? 'white' : C.mute,
-              fontWeight: 600, fontSize: '11px', height: '28px',
+              fontWeight: 600, fontSize: '12px', height: '28px',
               '& .MuiChip-icon': { color: visibleLines[sensorName] ? 'white' : C.mute },
             }}
           />
@@ -278,7 +278,7 @@ const Trends = ({ latest, historical, comfortDefaults, onRangeChange, focus = nu
             sx={{
               backgroundColor: visibleLines['outdoor_temp'] ? 'gray' : '#e0e0e0',
               color: visibleLines['outdoor_temp'] ? 'white' : C.mute,
-              fontWeight: 600, fontSize: '11px', height: '28px',
+              fontWeight: 600, fontSize: '12px', height: '28px',
               '& .MuiChip-icon': { color: visibleLines['outdoor_temp'] ? 'white' : C.mute },
             }}
           />
@@ -286,24 +286,24 @@ const Trends = ({ latest, historical, comfortDefaults, onRangeChange, focus = nu
       </Box>
 
       {/* Temperature chart */}
-      <Card sx={{ boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)' }}>
+      <Card sx={{ boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
         <CardContent>
           <Box sx={{ mt: 1, height: 320 }}>
             {shown.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={shown} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(0, 0, 0, 0.05)" />
-                  <XAxis dataKey="time" tick={{ fontSize: 10 }} angle={-45} textAnchor="end" height={60} />
+                  <XAxis dataKey="time" tick={{ fontSize: 12 }} angle={-45} textAnchor="end" height={60} />
                   <YAxis
                     domain={temperatureDomain}
-                    tick={{ fontSize: 11 }}
-                    label={{ value: 'Temperature (°F)', angle: -90, position: 'insideLeft', style: { fontSize: 11 } }}
+                    tick={{ fontSize: 12 }}
+                    label={{ value: 'Temperature (°F)', angle: -90, position: 'insideLeft', style: { fontSize: 12 } }}
                   />
                   <Tooltip
-                    contentStyle={{ backgroundColor: 'rgba(0, 0, 0, 0.8)', border: 'none', borderRadius: '8px', fontSize: '11px', color: 'white' }}
+                    contentStyle={{ backgroundColor: 'rgba(0, 0, 0, 0.8)', border: 'none', borderRadius: '8px', fontSize: '12px', color: 'white' }}
                     formatter={(value) => (value != null && typeof value === 'number') ? [`${value.toFixed(1)}°F`] : ['N/A']}
                   />
-                  <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
+                  <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
                   {Object.entries(aliveSensors).map(([sensorName, config]) =>
                     visibleLines[sensorName] && (
                       <Line key={sensorName} type="monotone" dataKey={sensorName} stroke={config.color} strokeWidth={2} name={config.displayName} dot={false} activeDot={{ r: 4 }} connectNulls />
@@ -328,10 +328,10 @@ const Trends = ({ latest, historical, comfortDefaults, onRangeChange, focus = nu
 
       {/* Hour-of-day heat strip: one row per visible sensor, coloured by its own comfort range. */}
       {(win.fetch === '7d' || win.fetch === '30d') && (
-        <Card sx={{ mt: 1.5, boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)' }}>
+        <Card sx={{ mt: 1.5, boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
           <CardContent>
             <Typography sx={{ fontSize: '13px', fontWeight: 600, color: C.ink, mb: 0.5 }}>By hour of day</Typography>
-            <Typography sx={{ fontSize: '11px', color: C.mute, mb: 1.5 }}>
+            <Typography sx={{ fontSize: '12px', color: C.mute, mb: 1.5 }}>
               Average for each hour across these readings. Blue-green is too cold, orange is too warm, grey is in range.
             </Typography>
             {Object.keys(aliveSensors).filter((k) => visibleLines[k]).length === 0 && (
@@ -344,7 +344,7 @@ const Trends = ({ latest, historical, comfortDefaults, onRangeChange, focus = nu
         </Card>
       )}
 
-      <Typography variant="caption" sx={{ textAlign: 'center', fontSize: '11px', color: C.mute, display: 'block', py: 1.5 }}>
+      <Typography variant="caption" sx={{ textAlign: 'center', fontSize: '12px', color: C.mute, display: 'block', py: 1.5 }}>
         Last updated: {latest?.timestamp ? new Date(latest.timestamp).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Never'}
       </Typography>
     </Box>

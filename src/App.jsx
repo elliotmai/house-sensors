@@ -243,7 +243,7 @@ function App() {
                   bgcolor: active ? C.accent : 'transparent',
                   transition: 'background-color 0.15s ease',
                   '&:hover': { bgcolor: active ? C.accent : 'rgba(0, 0, 0, 0.05)' },
-                  '&.Mui-focusVisible': { outline: '2px solid #007aff', outlineOffset: 2 },
+                  '&.Mui-focusVisible': { outline: `2px solid ${C.accent}`, outlineOffset: 2 },
                 }}
               >
                 <Icon sx={{ fontSize: 21 }} />
@@ -259,9 +259,8 @@ function App() {
       <AppBar
         position="fixed"
         sx={{
-          bgcolor: 'rgba(255, 255, 255, 0.95)',
-          backdropFilter: 'blur(20px)',
-          boxShadow: '0 0.5px 0 rgba(0, 0, 0, 0.1)',
+          bgcolor: 'rgba(255, 255, 255, 0.98)',
+          boxShadow: '0 0.5px 0 rgba(28, 48, 40, 0.1)',
           color: C.ink
         }}
       >
@@ -295,8 +294,8 @@ function App() {
 
       {/* Content Area */}
       <Box sx={wide
-        ? { ml: topMenu ? 0 : `${RAIL}px`, pt: topMenu ? `${TOPBAR}px` : 2, minHeight: '100vh', display: 'flex', flexDirection: 'column' }
-        : { mt: '44px', minHeight: 'calc(100vh - 124px)' }}
+        ? { ml: topMenu ? 0 : `${RAIL}px`, pt: topMenu ? `${TOPBAR}px` : 2, minHeight: '100svh', display: 'flex', flexDirection: 'column' }
+        : { mt: '44px', minHeight: 'calc(100svh - 124px)' }}
       >
         {error && (
           <Box sx={{ p: 2 }}>
@@ -339,7 +338,7 @@ function App() {
             target="_blank"
             rel="noopener noreferrer"
             sx={{
-              fontSize: '11px',
+              fontSize: '12px',
               fontWeight: 500,
               color: C.mute,
               textDecoration: 'none',
@@ -352,7 +351,7 @@ function App() {
         </Box>
       </Box>
 
-      {/* Bottom Tab Bar */}
+      {/* Bottom Tab Bar: every label shows, not just the selected one */}
       {!wide && (
       <BottomNavigation
         value={currentTab}
@@ -363,48 +362,26 @@ function App() {
           bottom: 0,
           left: 0,
           right: 0,
-          bgcolor: 'rgba(255, 255, 255, 0.95)',
-          backdropFilter: 'blur(20px)',
+          bgcolor: 'rgba(255, 255, 255, 0.98)',
           borderTop: '0.5px solid rgba(0, 0, 0, 0.1)',
           height: 64,
           '& .MuiBottomNavigationAction-root': {
             color: C.mute,
-            minWidth: 'auto',
-            padding: '8px 12px',
-            '&.Mui-selected': {
-              color: C.accent
-            }
+            minWidth: 0,
+            minHeight: 44,
+            padding: '8px 4px',
+            '&.Mui-selected': { color: C.accent },
           },
-          '& .MuiBottomNavigationAction-label': {
-            fontSize: '10px',
+          '& .MuiBottomNavigationAction-label, & .MuiBottomNavigationAction-label.Mui-selected': {
+            fontSize: '12px',
             fontWeight: 500,
             mt: 0.5,
-            '&.Mui-selected': {
-              fontSize: '10px'
-            }
-          }
+          },
         }}
       >
-        <BottomNavigationAction
-          label="Overview"
-          icon={<Home />}
-        />
-        <BottomNavigationAction
-          label="Trends"
-          icon={<ShowChart />}
-        />
-        <BottomNavigationAction
-          label="Stats"
-          icon={<Insights />}
-        />
-        <BottomNavigationAction
-          label="Logs"
-          icon={<ListAlt />}
-        />
-        <BottomNavigationAction
-          label="Settings"
-          icon={<SettingsIcon />}
-        />
+        {TABS.map(({ label, Icon }) => (
+          <BottomNavigationAction key={label} label={label} icon={<Icon />} showLabel />
+        ))}
       </BottomNavigation>
       )}
 

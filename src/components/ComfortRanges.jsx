@@ -98,7 +98,7 @@ const ComfortRanges = ({ sensorConfig, canEdit, onRefresh }) => {
   };
 
   return (
-    <Card sx={{ boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)', mb: 2 }}>
+    <Card sx={{ boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)', mb: 2 }}>
       <CardContent>
         <Typography variant="h6" sx={{ fontSize: '17px', fontWeight: 600, color: C.ink, mb: 0.5 }}>
           Comfort ranges

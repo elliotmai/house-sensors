@@ -213,7 +213,7 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
         if (newEnabled !== oldEnabled) events.push([id, newEnabled ? 'enabled' : 'disabled', {}]);
       });
 
-      // Update each sensor's configuration in Firebase
+      // Update each sensor's configuration in the house database
       await Promise.all(Object.entries(settings).map(([sensorId, config]) =>
         updateSensorConfig(sensorId, config)
       ));
@@ -225,7 +225,7 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
         open: true,
         message: events.length
           ? `Saved · logged ${events.length} change${events.length !== 1 ? 's' : ''}`
-          : 'Settings saved to Firebase successfully!',
+          : 'Settings saved.',
         severity: 'success'
       });
       setHasChanges(false);
@@ -306,7 +306,7 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
       await onRefresh();
       setSnackbar({
         open: true,
-        message: 'Data refreshed from Firebase',
+        message: 'Data refreshed.',
         severity: 'info'
       });
     }
@@ -335,7 +335,7 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
     <Box sx={{ p: 2 }}>
       <OwnerNotice />
       {/* Info Card
-      <Card sx={{ boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)', mb: 2, bgcolor: C.page }}>
+      <Card sx={{ boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)', mb: 2, bgcolor: C.page }}>
         <CardContent>
           <Box sx={{ display: 'flex', alignItems: 'start', gap: 1.5, mb: 1 }}>
             <CloudSync sx={{ color: C.accent, mt: 0.5 }} />
@@ -349,7 +349,7 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
                   fontWeight: 600
                 }}
               >
-                Firebase-Synced Configuration
+                Synced configuration
               </Typography>
               <Typography
                 variant="body2"
@@ -359,8 +359,7 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
                   mb: 1
                 }}
               >
-                Sensor configuration is stored in Firebase at <code>/water-heater-user/sensors</code>. 
-                Changes are synced across all devices. Your backend can add new sensors automatically.
+                Sensor settings are saved to the house database and synced across all devices. New sensors are added automatically when they first report.
               </Typography>
               <Chip 
                 label={`${sensorEntries.length} sensor${sensorEntries.length !== 1 ? 's' : ''} in database`}
@@ -374,7 +373,7 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
       </Card> */}
 
       {/* Sensor Settings */}
-      <Card sx={{ boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)', mb: 2 }}>
+      <Card sx={{ boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)', mb: 2 }}>
         <CardContent>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
             <Typography
@@ -397,8 +396,7 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
 
           {sensorEntries.length === 0 ? (
             <Alert severity="info">
-              No sensors in database. Add sensors to Firebase at <code>/water-heater-user/sensors</code> 
-              or wait for them to be auto-discovered from sensor readings.
+              No sensors yet. A sensor appears here after its first reading.
             </Alert>
           ) : (
             <>
@@ -598,7 +596,7 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
       <ComfortRanges sensorConfig={sensorConfig} canEdit={ownerOk} onRefresh={onRefresh} />
 
       {/* Device Control */}
-      <Card sx={{ boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)', mb: 2 }}>
+      <Card sx={{ boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)', mb: 2 }}>
         <CardContent>
           <Typography variant="h6" sx={{ fontSize: '17px', fontWeight: 600, color: C.ink, mb: 0.5 }}>
             Device
@@ -672,7 +670,7 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
             }
           }}
         >
-          {saving ? 'Saving...' : 'Save to Firebase'}
+          {saving ? 'Saving…' : 'Save changes'}
         </Button>
 
         <Button
@@ -697,12 +695,12 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
 
       {hasChanges && (
         <Alert severity="warning" sx={{ mb: 2 }}>
-          You have unsaved changes. Click "Save to Firebase" to sync your changes.
+          You have unsaved changes. Select Save changes to sync them.
         </Alert>
       )}
 
       <Alert severity="info">
-        Changes are saved directly to Firebase and will apply immediately after saving.
+        Changes are saved to the house database and apply right after you save.
       </Alert>
 
       {/* Restart confirmation */}

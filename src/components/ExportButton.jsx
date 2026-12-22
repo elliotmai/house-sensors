@@ -84,7 +84,7 @@ const ExportButton = ({
             primary="CSV"
             secondary="Spreadsheet"
             primaryTypographyProps={{ fontSize: '13px', fontWeight: 600 }}
-            secondaryTypographyProps={{ fontSize: '11px' }}
+            secondaryTypographyProps={{ fontSize: '12px' }}
           />
         </MenuItem>
         <MenuItem onClick={() => handleExport('json')} sx={{ fontSize: '13px' }}>
@@ -93,7 +93,7 @@ const ExportButton = ({
             primary="JSON"
             secondary="Raw data"
             primaryTypographyProps={{ fontSize: '13px', fontWeight: 600 }}
-            secondaryTypographyProps={{ fontSize: '11px' }}
+            secondaryTypographyProps={{ fontSize: '12px' }}
           />
         </MenuItem>
       </Menu>

@@ -55,7 +55,7 @@ const SensorCard = ({ name, value, config, comfortWord, onOpen, onDragStart, onD
       },
       '&:hover': {
         transform: 'translateY(-2px)',
-        boxShadow: '0 4px 8px rgba(0, 0, 0, 0.1)',
+        boxShadow: '0 4px 8px rgba(28, 48, 40, 0.1)',
         '& .drag-handle': {
           opacity: 1
         }
@@ -155,7 +155,7 @@ const WeatherCard = ({ label, value, subtitle, badge, icon, onOpen }) => (
         variant="caption"
         sx={{
           color: C.mute,
-          fontSize: '11px',
+          fontSize: '12px',
           display: 'block',
           mb: 0.5
         }}
@@ -176,7 +176,7 @@ const WeatherCard = ({ label, value, subtitle, badge, icon, onOpen }) => (
         <Typography
           variant="caption"
           sx={{
-            fontSize: '10px',
+            fontSize: '12px',
             color: C.mute,
             display: 'block',
             mt: 0.5
@@ -190,7 +190,7 @@ const WeatherCard = ({ label, value, subtitle, badge, icon, onOpen }) => (
           label={badge.label}
           color={badge.color}
           size="small"
-          sx={{ mt: 0.5, height: '20px', fontSize: '11px' }}
+          sx={{ mt: 0.5, height: '20px', fontSize: '12px' }}
         />
       )}
     </CardContent>
@@ -407,7 +407,7 @@ const Overview = ({ latest, weather, comfortDefaults, historical = [], onOpenCha
 
       {/* Temperature Sensors */}
       {orderedSensors.length > 0 ? (
-        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)' }}>
+        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
           <CardContent>
             <Typography
               variant="overline"
@@ -435,7 +435,7 @@ const Overview = ({ latest, weather, comfortDefaults, historical = [], onOpenCha
               <Typography
                 variant="caption"
                 sx={{
-                  fontSize: '11px',
+                  fontSize: '12px',
                   color: C.mute,
                   fontStyle: 'italic'
                 }}
@@ -485,7 +485,7 @@ const Overview = ({ latest, weather, comfortDefaults, historical = [], onOpenCha
           </CardContent>
         </Card>
       ) : (
-        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)' }}>
+        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
           <CardContent>
             <Typography
               variant="body2"
@@ -503,7 +503,7 @@ const Overview = ({ latest, weather, comfortDefaults, historical = [], onOpenCha
 
       {/* Weather Information */}
       {weatherData && (
-        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)' }}>
+        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
           <CardContent>
             <Typography
               variant="overline"
@@ -546,7 +546,7 @@ const Overview = ({ latest, weather, comfortDefaults, historical = [], onOpenCha
         sx={{
           gridColumn: '1 / -1',
           textAlign: 'center',
-          fontSize: '11px',
+          fontSize: '12px',
           color: C.mute,
           display: 'block',
           py: 1.5

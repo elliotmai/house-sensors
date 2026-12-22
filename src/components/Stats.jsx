@@ -83,14 +83,14 @@ const FunFact = ({ icon, label, value, sub, color }) => (
   <Box sx={{ flex: '1 1 140px', minWidth: 130, bgcolor: C.page, border: '1px solid rgba(0,0,0,0.05)', borderRadius: 2, p: 1.5, textAlign: 'center' }}>
     <Box sx={{ color: color || C.mute, mb: 0.5 }}>{icon}</Box>
     <Typography sx={{ fontSize: '18px', fontWeight: 700, color: C.ink, lineHeight: 1.1 }}>{value}</Typography>
-    <Typography sx={{ fontSize: '11px', fontWeight: 600, color: C.ink }}>{label}</Typography>
-    {sub && <Typography sx={{ fontSize: '10px', color: C.mute }}>{sub}</Typography>}
+    <Typography sx={{ fontSize: '12px', fontWeight: 600, color: C.ink }}>{label}</Typography>
+    {sub && <Typography sx={{ fontSize: '12px', color: C.mute }}>{sub}</Typography>}
   </Box>
 );
 
 const PeriodRow = ({ label, stat }) => (
   <Box sx={{ display: 'flex', alignItems: 'center', py: 0.5 }}>
-    <Typography sx={{ width: 42, fontSize: '11px', fontWeight: 600, color: C.mute }}>{label}</Typography>
+    <Typography sx={{ width: 42, fontSize: '12px', fontWeight: 600, color: C.mute }}>{label}</Typography>
     <Box sx={{ flex: 1, display: 'flex', justifyContent: 'space-around' }}>
       <Typography sx={{ fontSize: '13px', color: C.accent }}>{stat ? f1(stat.min) : '—'}</Typography>
       <Typography sx={{ fontSize: '13px', color: C.ink, fontWeight: 600 }}>{stat ? f1(stat.avg) : '—'}</Typography>
@@ -111,7 +111,7 @@ const RelRow = ({ label, color, uptime, sub, emphasize, topBorder }) => (
     <Box sx={{ height: 5, borderRadius: 3, bgcolor: '#eee', overflow: 'hidden' }}>
       <Box sx={{ width: `${Math.min(100, Math.round(uptime * 100))}%`, height: '100%', bgcolor: relColor(uptime) }} />
     </Box>
-    {sub && <Typography sx={{ fontSize: '10px', color: C.mute, mt: 0.25 }}>{sub}</Typography>}
+    {sub && <Typography sx={{ fontSize: '12px', color: C.mute, mt: 0.25 }}>{sub}</Typography>}
   </Box>
 );
 
@@ -396,7 +396,7 @@ const Stats = ({ sensorConfig, latest, comfortDefaults }) => {
 
       {/* Highlights */}
       {fun && (
-        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)' }}>
+        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
           <CardContent>
             <SectionTitle>Highlights</SectionTitle>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, justifyContent: 'center' }}>
@@ -411,11 +411,11 @@ const Stats = ({ sensorConfig, latest, comfortDefaults }) => {
 
       {/* Room comparison — right now, vs outside */}
       {rooms.length > 0 && (
-        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)' }}>
+        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
           <CardContent>
             <SectionTitle>Rooms Right Now</SectionTitle>
             {outdoorNow != null && (
-              <Typography sx={{ fontSize: '11px', color: C.mute, textAlign: 'center', mb: 1 }}>
+              <Typography sx={{ fontSize: '12px', color: C.mute, textAlign: 'center', mb: 1 }}>
                 Outside: <b>{f1(outdoorNow)}</b> · "vs out" is each room minus outside
               </Typography>
             )}
@@ -427,7 +427,7 @@ const Stats = ({ sensorConfig, latest, comfortDefaults }) => {
                 <Typography sx={{ width: 64, textAlign: 'right', fontSize: '12px', color: r.delta == null ? C.mute : r.delta >= 0 ? C.alert : C.accent }}>
                   {r.delta == null ? '' : `${signed(r.delta)}`}
                 </Typography>
-                <Typography sx={{ width: 74, textAlign: 'right', fontSize: '11px', color: C.mute }}>{r.avg7 != null ? `7d ${f1(r.avg7)}` : ''}</Typography>
+                <Typography sx={{ width: 74, textAlign: 'right', fontSize: '12px', color: C.mute }}>{r.avg7 != null ? `7d ${f1(r.avg7)}` : ''}</Typography>
               </Box>
             ))}
           </CardContent>
@@ -436,10 +436,10 @@ const Stats = ({ sensorConfig, latest, comfortDefaults }) => {
 
       {/* Time in comfort, per room, and the best and worst day */}
       {comfortStats && comfortStats.rooms.length > 0 && (
-        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)' }}>
+        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
           <CardContent>
             <SectionTitle>Time in Comfort (7d)</SectionTitle>
-            <Typography sx={{ fontSize: '11px', color: C.mute, textAlign: 'center', mb: 1 }}>
+            <Typography sx={{ fontSize: '12px', color: C.mute, textAlign: 'center', mb: 1 }}>
               Share of readings inside each room's own comfort range.
             </Typography>
             {comfortStats.rooms.map((r, i) => (
@@ -454,7 +454,7 @@ const Stats = ({ sensorConfig, latest, comfortDefaults }) => {
                   sx={{ height: 6, borderRadius: 3, bgcolor: '#eee', overflow: 'hidden' }}>
                   <Box sx={{ width: `${r.share == null ? 0 : Math.round(r.share * 100)}%`, height: '100%', bgcolor: C.cool }} />
                 </Box>
-                {r.share != null && <Typography sx={{ fontSize: '10px', color: C.mute, mt: 0.25 }}>{r.samples} readings</Typography>}
+                {r.share != null && <Typography sx={{ fontSize: '12px', color: C.mute, mt: 0.25 }}>{r.samples} readings</Typography>}
               </Box>
             ))}
             {comfortStats.extremes && (
@@ -469,21 +469,21 @@ const Stats = ({ sensorConfig, latest, comfortDefaults }) => {
 
       {/* Average temperature by hour of day */}
       {primary.length > 0 && hourOfDay.some(p => primary.some(n => p[n] != null)) && (
-        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)' }}>
+        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
           <CardContent>
             <SectionTitle>Average by Hour of Day (30d)</SectionTitle>
             <Box sx={{ height: 260 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={hourOfDay} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,0,0,0.05)" />
-                  <XAxis dataKey="hour" tickFormatter={hourLabel} interval={2} tick={{ fontSize: 10 }} />
-                  <YAxis tick={{ fontSize: 11 }} width={40} domain={['auto', 'auto']} label={{ value: '°F', angle: -90, position: 'insideLeft', style: { fontSize: 11 } }} />
+                  <XAxis dataKey="hour" tickFormatter={hourLabel} interval={2} tick={{ fontSize: 12 }} />
+                  <YAxis tick={{ fontSize: 12 }} width={40} domain={['auto', 'auto']} label={{ value: '°F', angle: -90, position: 'insideLeft', style: { fontSize: 12 } }} />
                   <Tooltip
-                    contentStyle={{ backgroundColor: 'rgba(0,0,0,0.8)', border: 'none', borderRadius: '8px', fontSize: '11px', color: 'white' }}
+                    contentStyle={{ backgroundColor: 'rgba(0,0,0,0.8)', border: 'none', borderRadius: '8px', fontSize: '12px', color: 'white' }}
                     labelFormatter={(h) => `${hourLabel(h)}`}
                     formatter={(v, n) => [`${v.toFixed(1)}°F`, nameOf(n)]}
                   />
-                  <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} formatter={(n) => nameOf(n)} />
+                  <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '8px' }} formatter={(n) => nameOf(n)} />
                   {primary.map(name => (
                     <Line key={name} type="monotone" dataKey={name} stroke={colorOf(name)} strokeWidth={2} dot={false} connectNulls name={name} />
                   ))}
@@ -495,7 +495,7 @@ const Stats = ({ sensorConfig, latest, comfortDefaults }) => {
       )}
 
       {/* Per-sensor stats over periods */}
-      <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)' }}>
+      <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
         <CardContent>
           <SectionTitle>Min · Avg · Max by Period</SectionTitle>
           {perSensor.length === 0 ? (
@@ -526,7 +526,7 @@ const Stats = ({ sensorConfig, latest, comfortDefaults }) => {
       </Card>
 
       {/* All-time records */}
-      <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)' }}>
+      <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
         <CardContent>
           <SectionTitle>All-Time Records</SectionTitle>
           {(() => {
@@ -550,14 +550,14 @@ const Stats = ({ sensorConfig, latest, comfortDefaults }) => {
                       <ArrowUpward sx={{ fontSize: 14 }} />
                       <Typography sx={{ fontSize: '20px', fontWeight: 700, color: C.ink }}>{hi?.value != null ? `${hi.value.toFixed(1)}°` : '—'}</Typography>
                     </Box>
-                    <Typography sx={{ fontSize: '10px', color: C.mute }}>High · {fmtDate(hi?.unix_timestamp)}</Typography>
+                    <Typography sx={{ fontSize: '12px', color: C.mute }}>High · {fmtDate(hi?.unix_timestamp)}</Typography>
                   </Box>
                   <Box sx={{ flex: 1, textAlign: 'center' }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5, color: C.accent }}>
                       <ArrowDownward sx={{ fontSize: 14 }} />
                       <Typography sx={{ fontSize: '20px', fontWeight: 700, color: C.ink }}>{lo?.value != null ? `${lo.value.toFixed(1)}°` : '—'}</Typography>
                     </Box>
-                    <Typography sx={{ fontSize: '10px', color: C.mute }}>Low · {fmtDate(lo?.unix_timestamp)}</Typography>
+                    <Typography sx={{ fontSize: '12px', color: C.mute }}>Low · {fmtDate(lo?.unix_timestamp)}</Typography>
                   </Box>
                 </Box>
               </Box>
@@ -586,7 +586,7 @@ const Stats = ({ sensorConfig, latest, comfortDefaults }) => {
 
       {/* Reliability — Pi gateway + per-sensor */}
       {reliability.sensors.length > 0 && (
-        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)' }}>
+        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
           <CardContent>
             <SectionTitle>Reliability (7d)</SectionTitle>
             {reliability.pi && (
@@ -599,7 +599,7 @@ const Stats = ({ sensorConfig, latest, comfortDefaults }) => {
               />
             )}
             <Divider sx={{ my: 1 }} />
-            <Typography sx={{ fontSize: '10px', color: C.mute, mb: 0.5 }}>Per sensor — share of cycles the Pi was up</Typography>
+            <Typography sx={{ fontSize: '12px', color: C.mute, mb: 0.5 }}>Per sensor — share of cycles the Pi was up</Typography>
             {reliability.sensors.map((r, i) => (
               <RelRow key={r.name} label={nameOf(r.name)} color={colorOf(r.name)} uptime={r.uptime}
                 sub={`${r.present} readings · last ${fmtDateTime(r.lastTs)}`} topBorder={i > 0} />
@@ -609,7 +609,7 @@ const Stats = ({ sensorConfig, latest, comfortDefaults }) => {
       )}
 
       {/* Sensor event timeline */}
-      <Card sx={{ boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)' }}>
+      <Card sx={{ boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
         <CardContent>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5, mb: 1.5 }}>
             <History sx={{ fontSize: 16, color: C.mute }} />
@@ -629,7 +629,7 @@ const Stats = ({ sensorConfig, latest, comfortDefaults }) => {
                   <Box sx={{ flex: 1, minWidth: 0 }}>
                     <Typography sx={{ fontSize: '13px', color: C.ink }}><b>{nameOf(e.sensorId)}</b> · {meta.label}</Typography>
                     {detail && <Typography sx={{ fontSize: '12px', color: C.mute, overflow: 'hidden', textOverflow: 'ellipsis' }}>{detail}</Typography>}
-                    <Typography sx={{ fontSize: '10px', color: C.mute }}>{fmtDateTime(e.unix_timestamp)}</Typography>
+                    <Typography sx={{ fontSize: '12px', color: C.mute }}>{fmtDateTime(e.unix_timestamp)}</Typography>
                   </Box>
                 </Box>
               );
