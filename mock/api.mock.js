@@ -38,7 +38,8 @@ const silentAfter = { OriaID4416: NOW - 4 * HOUR, OriaID4417: NOW - 2 * DAY };
 const outsideAt = (t) => 55 + 12 * Math.sin(((t % DAY) / DAY) * 2 * Math.PI - 2) + noise(1);
 
 const rowAt = (t) => {
-  const row = { unix_timestamp: t, timestamp: new Date(t * 1000).toISOString(), outdoor_temp: outsideAt(t), outdoor_humidity: 45 + noise(6) };
+  const label = new Date(t * 1000).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const row = { unix_timestamp: t, timestamp: new Date(t * 1000).toISOString(), time: label, outdoor_temp: outsideAt(t), outdoor_humidity: 45 + noise(6) };
   Object.entries(ROOM_BASE).forEach(([key, [base, amp]]) => {
     if (silentAfter[key] && t > silentAfter[key]) return;
     const diurnal = Math.sin(((t % DAY) / DAY) * 2 * Math.PI - 1.2) * amp;

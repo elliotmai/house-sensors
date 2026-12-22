@@ -158,7 +158,8 @@ const RoomSheet = ({ item, position, historical, nowSec, defaults, onOpenChart, 
           <Typography sx={{ fontSize: 14, fontWeight: 600, color: PALETTE.plaster }}>Comfort range</Typography>
           <Typography sx={{ fontSize: 13, fontWeight: 600, color: PALETTE.frost }}>{describeComfort(resolved)}</Typography>
         </Box>
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 1 }}>
+        {/* One column: the sheet is narrow on phones and in the 360px laptop panel alike. */}
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 1 }}>
           <Stepper label="Low" value={draft.min} disabled={busy} onChange={(v) => setDraft((d) => ({ ...d, min: v }))} />
           <Stepper label="High" value={draft.max} disabled={busy} onChange={(v) => setDraft((d) => ({ ...d, max: v }))} />
         </Box>

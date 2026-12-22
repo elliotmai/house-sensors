@@ -29,7 +29,8 @@ const RANGE_NOTE = {
   '1y': 'daily averages',
 };
 
-const HEAT = { cold: '#3f9c8a', ok: '#d9d2c3', warm: '#d4552b', unknown: 'transparent' };
+// Keys match comfortState: 'low' (too cold), 'ok', 'high' (too warm), 'unknown' (no reading).
+const HEAT = { low: '#3f9c8a', ok: '#d9d2c3', high: '#d4552b', unknown: 'transparent' };
 const hourLabelShort = (h) => (h === 0 ? '12a' : h < 12 ? `${h}a` : h === 12 ? '12p' : `${h - 12}p`);
 
 /** One sensor's 24 hours as coloured cells. Words in the label, so colour is not the only cue. */
@@ -51,7 +52,7 @@ const HeatStrip = ({ name, rows, sensorKey, range }) => {
           const st = h.avg == null ? 'unknown' : comfortState(h.avg, range);
           return (
             <Box key={h.hour} title={h.avg == null ? `${hourLabelShort(h.hour)}: no reading` : `${hourLabelShort(h.hour)}: ${h.avg.toFixed(1)}°F, ${COMFORT_WORD[st]}`}
-              sx={{ height: 22, borderRadius: '3px', bgcolor: st === 'ok' || st === 'unknown' ? (st === 'unknown' ? 'transparent' : HEAT.ok) : HEAT[st],
+              sx={{ height: 22, borderRadius: '3px', bgcolor: HEAT[st],
                 border: st === 'unknown' ? '1px dashed #c7c7cc' : 'none' }} />
           );
         })}
