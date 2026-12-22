@@ -39,6 +39,7 @@ import {
   requestSdrReset,
   fetchSdrResetStatus,
 } from '../services/api';
+import { C } from '../config/theme.js';
 
 const SENSOR_CONFIG_COLUMNS = [
   { key: 'sensor_id', label: 'Sensor ID' },
@@ -334,16 +335,16 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
     <Box sx={{ p: 2 }}>
       <OwnerNotice />
       {/* Info Card
-      <Card sx={{ boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)', mb: 2, bgcolor: '#f8f9fa' }}>
+      <Card sx={{ boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)', mb: 2, bgcolor: C.page }}>
         <CardContent>
           <Box sx={{ display: 'flex', alignItems: 'start', gap: 1.5, mb: 1 }}>
-            <CloudSync sx={{ color: '#007aff', mt: 0.5 }} />
+            <CloudSync sx={{ color: C.accent, mt: 0.5 }} />
             <Box sx={{ flex: 1 }}>
               <Typography
                 variant="body2"
                 sx={{
                   fontSize: '13px',
-                  color: '#1c1c1e',
+                  color: C.ink,
                   mb: 1,
                   fontWeight: 600
                 }}
@@ -354,7 +355,7 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
                 variant="body2"
                 sx={{
                   fontSize: '12px',
-                  color: '#8e8e93',
+                  color: C.mute,
                   mb: 1
                 }}
               >
@@ -381,7 +382,7 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
               sx={{
                 fontSize: '17px',
                 fontWeight: 600,
-                color: '#1c1c1e'
+                color: C.ink
               }}
             >
               Sensor Configuration
@@ -409,7 +410,7 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
                     sx={{
                       fontSize: '13px',
                       fontWeight: 600,
-                      color: '#8e8e93',
+                      color: C.mute,
                       mb: 1.5,
                       textTransform: 'uppercase',
                       letterSpacing: '0.5px'
@@ -427,7 +428,7 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
                           sx={{
                             fontSize: '15px',
                             fontWeight: 600,
-                            color: '#1c1c1e'
+                            color: C.ink
                           }}
                         >
                           {key}
@@ -441,7 +442,7 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
                             />
                           }
                           label={
-                            <Typography variant="caption" sx={{ fontSize: '12px', color: '#8e8e93' }}>
+                            <Typography variant="caption" sx={{ fontSize: '12px', color: C.mute }}>
                               {sensor.enabled !== false ? 'Enabled' : 'Disabled'}
                             </Typography>
                           }
@@ -461,7 +462,7 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
                         <TextField
                           label="Color"
                           type="color"
-                          value={sensor.color || '#007aff'}
+                          value={sensor.color || C.accent}
                           onChange={(e) => handleSensorChange(key, 'color', e.target.value)}
                           size="small"
                           variant="outlined"
@@ -474,7 +475,7 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
                                     width: 16,
                                     height: 16,
                                     borderRadius: '50%',
-                                    bgcolor: sensor.color || '#007aff',
+                                    bgcolor: sensor.color || C.accent,
                                     border: '1px solid rgba(0,0,0,0.1)'
                                   }}
                                 />
@@ -508,7 +509,7 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
                     sx={{
                       fontSize: '13px',
                       fontWeight: 600,
-                      color: '#8e8e93',
+                      color: C.mute,
                       mb: 1.5,
                       textTransform: 'uppercase',
                       letterSpacing: '0.5px'
@@ -526,7 +527,7 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
                           sx={{
                             fontSize: '15px',
                             fontWeight: 600,
-                            color: '#1c1c1e'
+                            color: C.ink
                           }}
                         >
                           {key}
@@ -540,7 +541,7 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
                             />
                           }
                           label={
-                            <Typography variant="caption" sx={{ fontSize: '12px', color: '#8e8e93' }}>
+                            <Typography variant="caption" sx={{ fontSize: '12px', color: C.mute }}>
                               {sensor.enabled !== false ? 'Enabled' : 'Disabled'}
                             </Typography>
                           }
@@ -561,7 +562,7 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
                         <TextField
                           label="Color"
                           type="color"
-                          value={sensor.color || '#007aff'}
+                          value={sensor.color || C.accent}
                           onChange={(e) => handleSensorChange(key, 'color', e.target.value)}
                           size="small"
                           variant="outlined"
@@ -575,7 +576,7 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
                                     width: 16,
                                     height: 16,
                                     borderRadius: '50%',
-                                    bgcolor: sensor.color || '#007aff',
+                                    bgcolor: sensor.color || C.accent,
                                     border: '1px solid rgba(0,0,0,0.1)'
                                   }}
                                 />
@@ -599,10 +600,10 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
       {/* Device Control */}
       <Card sx={{ boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)', mb: 2 }}>
         <CardContent>
-          <Typography variant="h6" sx={{ fontSize: '17px', fontWeight: 600, color: '#1c1c1e', mb: 0.5 }}>
+          <Typography variant="h6" sx={{ fontSize: '17px', fontWeight: 600, color: C.ink, mb: 0.5 }}>
             Device
           </Typography>
-          <Typography variant="body2" sx={{ fontSize: '12px', color: '#8e8e93', mb: 1.5 }}>
+          <Typography variant="body2" sx={{ fontSize: '12px', color: C.mute, mb: 1.5 }}>
             Remotely restart the monitor on the Pi (e.g. if the receiver seems stuck).
             Takes effect within a few minutes — only while the Pi is online.
           </Typography>
@@ -611,8 +612,8 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
             startIcon={<RestartAlt />}
             onClick={() => setRestartOpen(true)}
             sx={{
-              borderColor: '#ff9500', color: '#ff9500', textTransform: 'none', fontWeight: 600,
-              '&:hover': { borderColor: '#ff9500', bgcolor: 'rgba(255, 149, 0, 0.05)' },
+              borderColor: C.warn, color: C.warn, textTransform: 'none', fontWeight: 600,
+              '&:hover': { borderColor: C.warn, bgcolor: C.warnSoft },
             }}
           >
             Restart Monitor
@@ -625,7 +626,7 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
 
           <Divider sx={{ my: 2 }} />
 
-          <Typography variant="body2" sx={{ fontSize: '12px', color: '#8e8e93', mb: 1.5 }}>
+          <Typography variant="body2" sx={{ fontSize: '12px', color: C.mute, mb: 1.5 }}>
             If no sensor is reporting and a restart doesn't help, reset the receiver itself.
             This is the software version of unplugging and replugging the USB dongle — which a
             restart, and even a reboot, can't do because the Pi keeps its USB ports powered.
@@ -635,8 +636,8 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
             startIcon={<UsbOff />}
             onClick={() => setSdrOpen(true)}
             sx={{
-              borderColor: '#af52de', color: '#af52de', textTransform: 'none', fontWeight: 600,
-              '&:hover': { borderColor: '#af52de', bgcolor: 'rgba(175, 82, 222, 0.05)' },
+              borderColor: C.alert, color: C.alert, textTransform: 'none', fontWeight: 600,
+              '&:hover': { borderColor: C.alert, bgcolor: C.alertSoft },
             }}
           >
             Reset Receiver (USB)
@@ -658,15 +659,15 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
           disabled={!hasChanges || saving}
           fullWidth
           sx={{
-            bgcolor: '#007aff',
+            bgcolor: C.accent,
             color: 'white',
             textTransform: 'none',
             fontWeight: 600,
             '&:hover': {
-              bgcolor: '#0051d5'
+              bgcolor: C.accentHover
             },
             '&.Mui-disabled': {
-              bgcolor: '#c7c7cc',
+              bgcolor: C.faint,
               color: 'white'
             }
           }}
@@ -680,13 +681,13 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
           onClick={handleRefresh}
           fullWidth
           sx={{
-            borderColor: '#007aff',
-            color: '#007aff',
+            borderColor: C.accent,
+            color: C.accent,
             textTransform: 'none',
             fontWeight: 600,
             '&:hover': {
-              borderColor: '#007aff',
-              bgcolor: 'rgba(0, 122, 255, 0.05)'
+              borderColor: C.accent,
+              bgcolor: C.accentSoft
             }
           }}
         >
@@ -714,8 +715,8 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setRestartOpen(false)} sx={{ textTransform: 'none', color: '#8e8e93' }}>Cancel</Button>
-          <Button onClick={handleRestart} sx={{ textTransform: 'none', fontWeight: 600, color: '#ff9500' }}>Restart</Button>
+          <Button onClick={() => setRestartOpen(false)} sx={{ textTransform: 'none', color: C.mute }}>Cancel</Button>
+          <Button onClick={handleRestart} sx={{ textTransform: 'none', fontWeight: 600, color: C.warn }}>Restart</Button>
         </DialogActions>
       </Dialog>
 
@@ -731,8 +732,8 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setSdrOpen(false)} sx={{ textTransform: 'none', color: '#8e8e93' }}>Cancel</Button>
-          <Button onClick={handleSdrReset} sx={{ textTransform: 'none', fontWeight: 600, color: '#af52de' }}>Reset</Button>
+          <Button onClick={() => setSdrOpen(false)} sx={{ textTransform: 'none', color: C.mute }}>Cancel</Button>
+          <Button onClick={handleSdrReset} sx={{ textTransform: 'none', fontWeight: 600, color: C.alert }}>Reset</Button>
         </DialogActions>
       </Dialog>
 

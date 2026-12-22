@@ -1,5 +1,6 @@
 import { pool, poolHousehold } from '../config/hive';
 import { isSensorEnabled } from '../config/settingsUtils';
+import { C, SENSOR_COLORS } from '../config/theme.js';
 
 // Everything lives in Hive's `pool` schema (see config/hive.js). Reading is
 // open; changing anything takes a member of the pool's household, which the
@@ -133,7 +134,7 @@ export const fetchSensorConfig = async () => {
     rows.forEach(({ id: sensorId, data: config }) => {
       sensorConfig[sensorId] = {
         displayName: config.displayName || sensorId,
-        color: config.color || '#007aff',
+        color: config.color || C.accent,
         enabled: config.alive !== false, // Use 'alive' from DB as 'enabled' in app
         location: config.location || null,
         status: config.status || 'online',
@@ -202,7 +203,7 @@ export const createSensorConfig = async (sensorId, config) => {
   try {
     const dbConfig = {
       displayName: config.displayName || sensorId,
-      color: config.color || '#007aff',
+      color: config.color || C.accent,
       alive: config.enabled !== false,
       location: config.location || null,
     };
@@ -230,10 +231,6 @@ const discoverAndEnsureSensors = async (latest, currentSensorConfig) => {
 
   const sensorKeys = Object.keys(latest).filter(key => isSensorKey(key, latest[key]));
 
-  const DEFAULT_COLORS = [
-    '#007aff', '#ff3b30', '#ffcc00', '#34c759', '#8e44ad',
-    '#dca225', '#f9abdf', '#00d4ff', '#ff6b6b', '#4ecdc4'
-  ];
 
   let hasNewSensors = false;
   const newSensorConfig = { ...currentSensorConfig };
@@ -244,7 +241,7 @@ const discoverAndEnsureSensors = async (latest, currentSensorConfig) => {
       hasNewSensors = true;
       const config = {
         displayName: sensorKey.replace(/([A-Z])/g, ' $1').trim(),
-        color: DEFAULT_COLORS[colorIndex % DEFAULT_COLORS.length],
+        color: SENSOR_COLORS[colorIndex % SENSOR_COLORS.length],
         enabled: true
       };
       newSensorConfig[sensorKey] = config;

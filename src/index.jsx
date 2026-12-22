@@ -3,14 +3,15 @@ import ReactDOM from 'react-dom/client';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import App from './App';
+import { C } from './config/theme.js';
 
 const theme = createTheme({
   palette: {
     primary: {
-      main: '#007aff',
+      main: C.accent,
     },
     background: {
-      default: '#f8f9fa',
+      default: C.page,
     },
   },
   typography: {

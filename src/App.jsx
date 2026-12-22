@@ -30,6 +30,7 @@ import { setSensorConfig, getEnabledSensors } from './config/settingsUtils';
 import { CONFIG } from './config/config';
 import logo from './house-weather-logo-minimal.svg';
 import './App.css';
+import { C } from './config/theme.js';
 
 /** "3 days" / "4 hours" / "25 minutes" — for how long sensors have been quiet. */
 // The five screens, in order (the tab index is the position here).
@@ -197,7 +198,7 @@ function App() {
             alignItems: 'center',
             gap: 0.5,
             px: 3,
-            bgcolor: '#f2f2f7',
+            bgcolor: C.chrome,
             borderBottom: '1px solid rgba(0, 0, 0, 0.08)',
           } : {
             position: 'fixed',
@@ -211,7 +212,7 @@ function App() {
             gap: 0.5,
             px: 1.5,
             pt: 'calc(var(--safe-top, 0px) + 20px)',
-            bgcolor: '#f2f2f7',
+            bgcolor: C.chrome,
             borderRight: '1px solid rgba(0, 0, 0, 0.08)',
           }}
         >
@@ -219,7 +220,7 @@ function App() {
             {/* Inside Hive: Hive's button goes here on wide screens (the top bar, and its slot, are not shown). */}
             <span data-hive-slot hidden style={{ marginRight: '2px' }} />
             <img src={logo} alt="" style={{ height: 30, width: 30 }} />
-            <Typography sx={{ fontSize: '19px', fontWeight: 700, letterSpacing: '-0.5px', color: '#1c1c1e' }}>
+            <Typography sx={{ fontSize: '19px', fontWeight: 700, letterSpacing: '-0.5px', color: C.ink }}>
               House Sensors
             </Typography>
           </Box>
@@ -238,10 +239,10 @@ function App() {
                   borderRadius: '10px',
                   fontSize: '15px',
                   fontWeight: active ? 600 : 500,
-                  color: active ? '#fff' : '#3a3a3c',
-                  bgcolor: active ? '#007aff' : 'transparent',
+                  color: active ? '#fff' : C.inkSoft,
+                  bgcolor: active ? C.accent : 'transparent',
                   transition: 'background-color 0.15s ease',
-                  '&:hover': { bgcolor: active ? '#007aff' : 'rgba(0, 0, 0, 0.05)' },
+                  '&:hover': { bgcolor: active ? C.accent : 'rgba(0, 0, 0, 0.05)' },
                   '&.Mui-focusVisible': { outline: '2px solid #007aff', outlineOffset: 2 },
                 }}
               >
@@ -261,7 +262,7 @@ function App() {
           bgcolor: 'rgba(255, 255, 255, 0.95)',
           backdropFilter: 'blur(20px)',
           boxShadow: '0 0.5px 0 rgba(0, 0, 0, 0.1)',
-          color: '#1c1c1e'
+          color: C.ink
         }}
       >
         <Toolbar sx={{ minHeight: '44px !important', py: 0 }}>
@@ -340,10 +341,10 @@ function App() {
             sx={{
               fontSize: '11px',
               fontWeight: 500,
-              color: '#8e8e93',
+              color: C.mute,
               textDecoration: 'none',
               transition: 'color 0.2s',
-              '&:hover': { color: '#007aff' },
+              '&:hover': { color: C.accent },
             }}
           >
             Report a bug or request a feature
@@ -367,11 +368,11 @@ function App() {
           borderTop: '0.5px solid rgba(0, 0, 0, 0.1)',
           height: 64,
           '& .MuiBottomNavigationAction-root': {
-            color: '#8e8e93',
+            color: C.mute,
             minWidth: 'auto',
             padding: '8px 12px',
             '&.Mui-selected': {
-              color: '#007aff'
+              color: C.accent
             }
           },
           '& .MuiBottomNavigationAction-label': {

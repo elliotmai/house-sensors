@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Button, Menu, MenuItem, ListItemIcon, ListItemText, Snackbar, Alert } from '@mui/material';
 import { FileDownloadOutlined, TableChartOutlined, DataObjectOutlined } from '@mui/icons-material';
 import { exportData } from '../services/exportData';
+import { C } from '../config/theme.js';
 
 /**
  * "Export" control shared by every data view: a small button that offers CSV
@@ -59,11 +60,11 @@ const ExportButton = ({
           textTransform: 'none',
           fontSize: '12px',
           fontWeight: 600,
-          color: '#007aff',
+          color: C.accent,
           minWidth: 'auto',
           px: 1,
-          '&:hover': { bgcolor: 'rgba(0, 122, 255, 0.05)' },
-          '&.Mui-disabled': { color: '#c7c7cc' },
+          '&:hover': { bgcolor: C.accentSoft },
+          '&.Mui-disabled': { color: C.faint },
           ...sx,
         }}
       >
@@ -78,7 +79,7 @@ const ExportButton = ({
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
       >
         <MenuItem onClick={() => handleExport('csv')} sx={{ fontSize: '13px' }}>
-          <ListItemIcon><TableChartOutlined sx={{ fontSize: 18, color: '#34c759' }} /></ListItemIcon>
+          <ListItemIcon><TableChartOutlined sx={{ fontSize: 18, color: C.accent }} /></ListItemIcon>
           <ListItemText
             primary="CSV"
             secondary="Spreadsheet"
@@ -87,7 +88,7 @@ const ExportButton = ({
           />
         </MenuItem>
         <MenuItem onClick={() => handleExport('json')} sx={{ fontSize: '13px' }}>
-          <ListItemIcon><DataObjectOutlined sx={{ fontSize: 18, color: '#007aff' }} /></ListItemIcon>
+          <ListItemIcon><DataObjectOutlined sx={{ fontSize: 18, color: C.accent }} /></ListItemIcon>
           <ListItemText
             primary="JSON"
             secondary="Raw data"

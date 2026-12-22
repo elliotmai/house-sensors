@@ -7,6 +7,7 @@ import {
   roomsFromSensors, poolSensorsOf, averageOf, roomRange, toneOf, houseGeometry, snapshotAt, trendOf,
 } from '../config/house';
 import { PALETTE } from './houseCanvas';
+import { C } from '../config/theme.js';
 
 /**
  * The house, from the real sensors: a cutaway plan with one room per location
@@ -151,7 +152,7 @@ const RoomMap = ({ sensors, latest, historical, defaults, onOpenChart = () => {}
   return (
     <Box sx={{ mb: 2 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-        <Typography variant="h6" sx={{ fontSize: '17px', fontWeight: 600, color: '#1c1c1e' }}>
+        <Typography variant="h6" sx={{ fontSize: '17px', fontWeight: 600, color: C.ink }}>
           House
         </Typography>
         <Box role="group" aria-label="House view" sx={{ display: 'inline-flex', border: '1px solid rgba(0, 0, 0, 0.12)', borderRadius: '999px', p: 0.25 }}>
@@ -161,7 +162,7 @@ const RoomMap = ({ sensors, latest, historical, defaults, onOpenChart = () => {}
           ].map(({ key, label, Icon }) => (
             <ButtonBase key={key} onClick={() => setView(key)} aria-pressed={view === key}
               sx={{ minHeight: 44, px: 1.5, gap: 0.75, borderRadius: '999px', fontSize: 14, fontWeight: 600,
-                bgcolor: view === key ? PALETTE.plaster : 'transparent', color: view === key ? PALETTE.night : '#3a3a3c',
+                bgcolor: view === key ? PALETTE.plaster : 'transparent', color: view === key ? PALETTE.night : C.inkSoft,
                 '&.Mui-focusVisible': { outline: '2px solid #007aff', outlineOffset: 2 } }}>
               <Icon sx={{ fontSize: 18 }} aria-hidden="true" />
               {label}

@@ -6,6 +6,7 @@ import ExportButton from './ExportButton';
 import RoomMap from './RoomMap';
 import { resolveComfort, comfortState, COMFORT_WORD } from '../config/comfort';
 import { round1 } from '../services/exportData';
+import { C } from '../config/theme.js';
 
 const SNAPSHOT_COLUMNS = [
   { key: 'timestamp', label: 'Timestamp' },
@@ -43,7 +44,7 @@ const SensorCard = ({ name, value, config, comfortWord, onOpen, onDragStart, onD
       position: 'relative',
       width: { xs: '150px', md: '100%' },
       minHeight: { xs: '120px', md: '128px' },
-      borderLeft: { md: `4px solid ${config.color || '#007aff'}` },
+      borderLeft: { md: `4px solid ${config.color || C.accent}` },
       display: 'flex',
       flexDirection: 'column',
       touchAction: 'none',
@@ -74,7 +75,7 @@ const SensorCard = ({ name, value, config, comfortWord, onOpen, onDragStart, onD
       }}
       size="small"
     >
-      <DragIndicator sx={{ fontSize: 16, color: '#8e8e93' }} />
+      <DragIndicator sx={{ fontSize: 16, color: C.mute }} />
     </IconButton>
     <CardContent sx={{
       textAlign: 'center',
@@ -91,7 +92,7 @@ const SensorCard = ({ name, value, config, comfortWord, onOpen, onDragStart, onD
       <Typography
         variant="caption"
         sx={{
-          color: '#8e8e93',
+          color: C.mute,
           fontSize: '13px',
           fontWeight: 600,
           display: 'block',
@@ -108,7 +109,7 @@ const SensorCard = ({ name, value, config, comfortWord, onOpen, onDragStart, onD
         sx={{
           fontSize: { xs: '32px', md: '42px' },
           fontWeight: 700,
-          color: '#1c1c1e',
+          color: C.ink,
           letterSpacing: '-1px'
         }}
       >
@@ -118,7 +119,7 @@ const SensorCard = ({ name, value, config, comfortWord, onOpen, onDragStart, onD
           sx={{
             fontSize: '18px',
             fontWeight: 500,
-            color: '#8e8e93',
+            color: C.mute,
             ml: 0.5
           }}
         >
@@ -153,7 +154,7 @@ const WeatherCard = ({ label, value, subtitle, badge, icon, onOpen }) => (
       <Typography
         variant="caption"
         sx={{
-          color: '#8e8e93',
+          color: C.mute,
           fontSize: '11px',
           display: 'block',
           mb: 0.5
@@ -166,7 +167,7 @@ const WeatherCard = ({ label, value, subtitle, badge, icon, onOpen }) => (
         sx={{
           fontSize: '20px',
           fontWeight: 600,
-          color: '#1c1c1e'
+          color: C.ink
         }}
       >
         {value}
@@ -176,7 +177,7 @@ const WeatherCard = ({ label, value, subtitle, badge, icon, onOpen }) => (
           variant="caption"
           sx={{
             fontSize: '10px',
-            color: '#8e8e93',
+            color: C.mute,
             display: 'block',
             mt: 0.5
           }}
@@ -413,7 +414,7 @@ const Overview = ({ latest, weather, comfortDefaults, historical = [], onOpenCha
               sx={{
                 fontSize: '13px',
                 fontWeight: 600,
-                color: '#8e8e93',
+                color: C.mute,
                 letterSpacing: '0.5px',
                 mb: 1.5,
                 display: 'block',
@@ -435,7 +436,7 @@ const Overview = ({ latest, weather, comfortDefaults, historical = [], onOpenCha
                 variant="caption"
                 sx={{
                   fontSize: '11px',
-                  color: '#8e8e93',
+                  color: C.mute,
                   fontStyle: 'italic'
                 }}
               >
@@ -490,7 +491,7 @@ const Overview = ({ latest, weather, comfortDefaults, historical = [], onOpenCha
               variant="body2"
               sx={{
                 textAlign: 'center',
-                color: '#8e8e93',
+                color: C.mute,
                 py: 2
               }}
             >
@@ -509,7 +510,7 @@ const Overview = ({ latest, weather, comfortDefaults, historical = [], onOpenCha
               sx={{
                 fontSize: '13px',
                 fontWeight: 600,
-                color: '#8e8e93',
+                color: C.mute,
                 letterSpacing: '0.5px',
                 mb: 1.5,
                 display: 'block',
@@ -546,7 +547,7 @@ const Overview = ({ latest, weather, comfortDefaults, historical = [], onOpenCha
           gridColumn: '1 / -1',
           textAlign: 'center',
           fontSize: '11px',
-          color: '#8e8e93',
+          color: C.mute,
           display: 'block',
           py: 1.5
         }}

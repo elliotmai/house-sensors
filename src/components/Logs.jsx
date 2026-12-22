@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Box, Card, CardContent, Typography, Chip, TextField, InputAdornment, ButtonBase } from '@mui/material';
 import { Info, Warning, Error as ErrorIcon, Inbox, Search as SearchIcon, ExpandMore, ExpandLess, ContentCopy } from '@mui/icons-material';
 import ExportButton from './ExportButton';
+import { C } from '../config/theme.js';
 
 const LOG_COLUMNS = [
   { key: 'timestamp', label: 'Timestamp' },
@@ -28,9 +29,9 @@ const RANGES = [
 const levelOf = (log) => (log.level || 'INFO').toUpperCase();
 
 const LEVEL_STYLE = {
-  ERROR: { color: '#b3261e', Icon: ErrorIcon, word: 'Error' },
-  WARNING: { color: '#8a5300', Icon: Warning, word: 'Warning' },
-  INFO: { color: '#0a5fb4', Icon: Info, word: 'Info' },
+  ERROR: { color: C.alert, Icon: ErrorIcon, word: 'Error' },
+  WARNING: { color: C.warn, Icon: Warning, word: 'Warning' },
+  INFO: { color: C.cool, Icon: Info, word: 'Info' },
 };
 
 const styleOf = (log) => LEVEL_STYLE[levelOf(log)] || LEVEL_STYLE.INFO;
@@ -72,7 +73,7 @@ const Highlighted = ({ text, query }) => {
   return (
     <>
       {parts.map((part, i) => (i % 2
-        ? <Box component="mark" key={i} sx={{ bgcolor: '#fff1b8', color: 'inherit', borderRadius: '2px', px: '1px' }}>{part}</Box>
+        ? <Box component="mark" key={i} sx={{ bgcolor: '#d4ebe0', color: 'inherit', borderRadius: '2px', px: '1px' }}>{part}</Box>
         : <React.Fragment key={i}>{part}</React.Fragment>))}
     </>
   );
@@ -102,31 +103,31 @@ const LogItem = ({ log, query }) => {
           <Icon aria-hidden="true" sx={{ fontSize: 16 }} />
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography component="span" sx={{ display: 'block', fontSize: 11, color: '#6e6e73', mb: 0.25 }}>
+          <Typography component="span" sx={{ display: 'block', fontSize: 11, color: C.mute, mb: 0.25 }}>
             {fmtShort(log.timestamp)} · {word}
           </Typography>
           <Typography component="span" sx={{
-            display: 'block', fontSize: 14, color: '#1c1c1e', lineHeight: 1.45, overflowWrap: 'anywhere',
+            display: 'block', fontSize: 14, color: C.ink, lineHeight: 1.45, overflowWrap: 'anywhere',
             ...(open ? {} : { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }),
           }}>
             <Highlighted text={log.message} query={query} />
           </Typography>
         </Box>
-        {open ? <ExpandLess aria-hidden="true" sx={{ color: '#6e6e73', mt: 0.5 }} /> : <ExpandMore aria-hidden="true" sx={{ color: '#6e6e73', mt: 0.5 }} />}
+        {open ? <ExpandLess aria-hidden="true" sx={{ color: C.mute, mt: 0.5 }} /> : <ExpandMore aria-hidden="true" sx={{ color: C.mute, mt: 0.5 }} />}
       </ButtonBase>
       {open && (
         <Box id={detailsId} sx={{ px: 1.5, pb: 1.5, pl: 6, display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <Typography sx={{ fontSize: 12, color: '#6e6e73' }}>{fmtFull(log.timestamp)}</Typography>
-          <Typography sx={{ fontSize: 12, color: '#6e6e73', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', overflowWrap: 'anywhere', fontVariantNumeric: 'tabular-nums' }}>
+          <Typography sx={{ fontSize: 12, color: C.mute }}>{fmtFull(log.timestamp)}</Typography>
+          <Typography sx={{ fontSize: 12, color: C.mute, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', overflowWrap: 'anywhere', fontVariantNumeric: 'tabular-nums' }}>
             {new Date(log.timestamp).toISOString()} · {levelOf(log)}
           </Typography>
           <Box>
             <ButtonBase onClick={onCopy} aria-label="Copy this log line"
-              sx={{ minHeight: 44, px: 1.5, gap: 0.75, borderRadius: '10px', border: '1px solid rgba(0, 0, 0, 0.14)', fontSize: 13, fontWeight: 600, color: '#007aff' }}>
+              sx={{ minHeight: 44, px: 1.5, gap: 0.75, borderRadius: '10px', border: '1px solid rgba(0, 0, 0, 0.14)', fontSize: 13, fontWeight: 600, color: C.accent }}>
               <ContentCopy aria-hidden="true" sx={{ fontSize: 16 }} />
               {copied ? 'Copied' : 'Copy line'}
             </ButtonBase>
-            <Typography role="status" sx={{ fontSize: 12, color: '#6e6e73', mt: 0.5 }}>
+            <Typography role="status" sx={{ fontSize: 12, color: C.mute, mt: 0.5 }}>
               {copied ? 'The line is on your clipboard.' : ''}
             </Typography>
           </Box>
@@ -142,10 +143,10 @@ const chipSx = (active) => ({
   fontSize: 13,
   fontWeight: 600,
   borderRadius: '999px',
-  bgcolor: active ? '#1c1c1e' : '#ffffff',
-  color: active ? '#ffffff' : '#1c1c1e',
+  bgcolor: active ? C.ink : '#ffffff',
+  color: active ? '#ffffff' : C.ink,
   border: '1px solid rgba(0, 0, 0, 0.14)',
-  '&:hover': { bgcolor: active ? '#1c1c1e' : 'rgba(0, 0, 0, 0.04)' },
+  '&:hover': { bgcolor: active ? C.ink : 'rgba(0, 0, 0, 0.04)' },
   '&.Mui-focusVisible': { outline: '2px solid #007aff', outlineOffset: 2 },
 });
 
@@ -189,7 +190,7 @@ const Logs = ({ logs }) => {
 
   if (!logs || logs.length === 0) {
     return (
-      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '50vh', color: '#8e8e93' }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '50vh', color: C.mute }}>
         <Inbox sx={{ fontSize: 48, opacity: 0.3, mb: 1.5 }} />
         <Typography variant="body2">No logs available</Typography>
       </Box>
@@ -210,7 +211,7 @@ const Logs = ({ logs }) => {
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
-                  <SearchIcon sx={{ fontSize: 20, color: '#8e8e93' }} />
+                  <SearchIcon sx={{ fontSize: 20, color: C.mute }} />
                 </InputAdornment>
               ),
               sx: {
@@ -237,7 +238,7 @@ const Logs = ({ logs }) => {
       </Box>
 
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, mb: 1.5 }}>
-        <Typography role="status" variant="caption" sx={{ color: '#6e6e73', fontSize: '12px' }}>
+        <Typography role="status" variant="caption" sx={{ color: C.mute, fontSize: '12px' }}>
           Showing {filteredLogs.length} of {logs.length} logs
         </Typography>
         <ExportButton
@@ -253,7 +254,7 @@ const Logs = ({ logs }) => {
           <LogItem key={`${log.unix_timestamp ?? ''}-${index}`} log={log} query={searchQuery} />
         ))
       ) : (
-        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '30vh', color: '#6e6e73' }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '30vh', color: C.mute }}>
           <SearchIcon sx={{ fontSize: 48, opacity: 0.3, mb: 1.5 }} />
           <Typography variant="body2">No logs match your filters</Typography>
           <Typography variant="caption" sx={{ mt: 0.5 }}>Try a wider time range, another level, or fewer search words.</Typography>

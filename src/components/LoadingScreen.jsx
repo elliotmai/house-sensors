@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Box, Typography } from '@mui/material';
+import { C } from '../config/theme.js';
 
 const MESSAGES = [
   'Connecting to sensors…',
@@ -66,12 +67,12 @@ const LoadingScreen = () => {
           strokeWidth="2"
         />
         {/* Bulb background */}
-        <circle cx="55" cy="195" r="28" fill="#ff3b30" stroke="#d1d1d6" strokeWidth="2" />
+        <circle cx="55" cy="195" r="28" fill={C.alert} stroke="#d1d1d6" strokeWidth="2" />
         {/* Bulb highlight */}
         <circle cx="48" cy="188" r="8" fill="rgba(255,255,255,0.28)" />
 
         {/* Animated mercury column. Bottom anchored at y=176 (bulb top inside tube). */}
-        <rect x="46" width="18" fill="#ff3b30" rx="2">
+        <rect x="46" width="18" fill={C.alert} rx="2">
           <animate
             attributeName="y"
             values="160;30;160"
@@ -111,7 +112,7 @@ const LoadingScreen = () => {
         sx={{
           fontSize: '56px',
           fontWeight: 600,
-          color: '#1c1c1e',
+          color: C.ink,
           letterSpacing: '-2px',
           fontVariantNumeric: 'tabular-nums',
           lineHeight: 1,
@@ -124,7 +125,7 @@ const LoadingScreen = () => {
       <Typography
         sx={{
           fontSize: '15px',
-          color: '#8e8e93',
+          color: C.mute,
           fontWeight: 500,
           minHeight: '22px',
           textAlign: 'center',
