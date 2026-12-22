@@ -200,3 +200,42 @@ export const comfortBands = (visibleKeys, sensorConfig, defaults) =>
       const range = resolveComfort(cfg, defaults);
       return { key, min: range.min, max: range.max, color: cfg.color || '#007aff', source: range.source };
     });
+
+/**
+ * How a room looks for its temperature: 'cold' | 'warm' | 'ok' | 'none', with a
+ * strength from 0 to 1 that grows the further the value is outside its range
+ * (8 °F outside = full strength). Drives the glow on the map.
+ */
+export const toneOf = (value, range) => {
+  if (!isFiniteNumber(value)) return { tone: 'none', strength: 0 };
+  if (value < range.min) return { tone: 'cold', strength: Math.min(1, (range.min - value) / 8) };
+  if (value > range.max) return { tone: 'warm', strength: Math.min(1, (value - range.max) / 8) };
+  return { tone: 'ok', strength: 0 };
+};
+
+/**
+ * Where everything sits on the map, as fractions of the map box (0-1 both ways),
+ * so the canvas and the HTML labels line up at any size.
+ * `names` are the room names in layout order; the pool sits to the right when present.
+ */
+export const houseGeometry = ({ names, cols = 3, hasPool = false }) => {
+  const { rects, rows } = layoutRooms(names, cols);
+  const x0 = 0.05;
+  const x1 = hasPool ? 0.72 : 0.95;
+  const y0 = 0.25;
+  const y1 = 0.9;
+  const cw = (x1 - x0) / cols;
+  const ch = rows ? (y1 - y0) / rows : 0;
+  return {
+    sky: { left: x0, top: 0.04, width: x1 - x0, height: 0.15 },
+    house: { left: x0, top: y0, width: x1 - x0, height: rows * ch },
+    rooms: rects.map((r) => ({
+      name: r.name,
+      left: x0 + r.x * cw,
+      top: y0 + r.y * ch,
+      width: r.w * cw,
+      height: r.h * ch,
+    })),
+    pool: hasPool ? { left: 0.76, top: 0.46, width: 0.2, height: 0.27 } : null,
+  };
+};

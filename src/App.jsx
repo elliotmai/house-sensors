@@ -128,16 +128,23 @@ function App() {
   const renderTabContent = () => {
     switch (currentTab) {
       case 0:
-        return <Overview latest={data.latest} comfortDefaults={data.comfortDefaults} onOpenChart={(key) => { setChartFocus(key); setCurrentTab(1); }} />;
+        return <Overview
+          latest={data.latest}
+          historical={data.historical}
+          comfortDefaults={data.comfortDefaults}
+          onRefresh={refreshData}
+          onOpenChart={(key) => { setChartFocus(key); setCurrentTab(1); }}
+        />;
       case 1:
         return <Trends
           latest={data.latest}
           historical={data.historical}
+          comfortDefaults={data.comfortDefaults}
           onRangeChange={handleRangeChange}
           focus={chartFocus}
         />;
       case 2:
-        return <Stats sensorConfig={data.sensorConfig} latest={data.latest} />;
+        return <Stats sensorConfig={data.sensorConfig} latest={data.latest} comfortDefaults={data.comfortDefaults} />;
       case 3:
         return <Logs logs={data.logs} />;
       case 4:

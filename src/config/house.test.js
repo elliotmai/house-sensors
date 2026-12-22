@@ -126,3 +126,27 @@ test('comfort bands: one per visible sensor, each with its own range and colour'
     { key: 'b', min: 64, max: 70, color: '#0f0', source: 'custom' },
   ]);
 });
+
+import { toneOf, houseGeometry } from './house.js';
+
+test('toneOf: outside the range is cold or warm, edges and inside are ok, no reading is none', () => {
+  const range = { min: 68, max: 74 };
+  assert.deepEqual(toneOf(68, range), { tone: 'ok', strength: 0 });
+  assert.deepEqual(toneOf(60, range), { tone: 'cold', strength: 1 });
+  assert.deepEqual(toneOf(72, range), { tone: 'ok', strength: 0 });
+  assert.equal(toneOf(76, range).tone, 'warm');
+  assert.equal(toneOf(76, range).strength, 0.25);
+  assert.deepEqual(toneOf(null, range), { tone: 'none', strength: 0 });
+});
+
+test('houseGeometry: rooms stay inside the house box and the pool moves in only when present', () => {
+  const g = houseGeometry({ names: ['Living room', 'Kitchen'], hasPool: true });
+  assert.equal(g.rooms.length, 2);
+  g.rooms.forEach((r) => {
+    assert.ok(r.left >= g.house.left - 1e-9 && r.left + r.width <= g.house.left + g.house.width + 1e-9);
+    assert.ok(r.top >= g.house.top - 1e-9 && r.top + r.height <= g.house.top + g.house.height + 1e-9);
+  });
+  assert.ok(g.pool && g.pool.left > g.house.left + g.house.width);
+  assert.equal(houseGeometry({ names: [] }).rooms.length, 0);
+  assert.equal(houseGeometry({ names: ['A'] }).pool, null);
+});

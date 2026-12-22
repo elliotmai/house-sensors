@@ -196,7 +196,7 @@ const WeatherCard = ({ label, value, subtitle, badge, icon, onOpen }) => (
   </Card>
 );
 
-const Overview = ({ latest, weather, comfortDefaults, onOpenChart = () => {} }) => {
+const Overview = ({ latest, weather, comfortDefaults, historical = [], onOpenChart = () => {}, onRefresh }) => {
   const SENSOR_CONFIG = getSensorConfig();
   const [draggedIndex, setDraggedIndex] = useState(null);
   const [sensorOrder, setSensorOrder] = useState([]);
@@ -392,9 +392,16 @@ const Overview = ({ latest, weather, comfortDefaults, onOpenChart = () => {} }) 
       columnGap: 3,
       alignItems: 'start',
     }}>
-      {/* Rooms: one tile per location, held to comfort ranges */}
+      {/* The house: rooms from the sensors, glowing by temperature */}
       <Box sx={{ gridColumn: '1 / -1' }}>
-        <RoomMap sensors={orderedSensors.map(([key, cfg]) => ({ key, cfg }))} latest={latest} defaults={comfortDefaults} />
+        <RoomMap
+          sensors={orderedSensors.map(([key, cfg]) => ({ key, cfg }))}
+          latest={latest}
+          historical={historical}
+          defaults={comfortDefaults}
+          onOpenChart={onOpenChart}
+          onRefresh={onRefresh}
+        />
       </Box>
 
       {/* Temperature Sensors */}
