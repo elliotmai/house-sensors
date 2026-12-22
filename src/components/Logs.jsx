@@ -118,7 +118,7 @@ const LogItem = ({ log, query }) => {
       {open && (
         <Box id={detailsId} sx={{ px: 1.5, pb: 1.5, pl: 6, display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Typography sx={{ fontSize: 12, color: C.mute }}>{fmtFull(log.timestamp)}</Typography>
-          <Typography sx={{ fontSize: 12, color: C.mute, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', overflowWrap: 'anywhere', fontVariantNumeric: 'tabular-nums' }}>
+          <Typography sx={{ fontSize: 12, color: C.mute, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', overflowWrap: 'anywhere', fontVariantNumeric: 'tabular-nums slashed-zero' }}>
             {new Date(log.timestamp).toISOString()} · {levelOf(log)}
           </Typography>
           <Box>
