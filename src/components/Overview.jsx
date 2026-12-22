@@ -42,7 +42,7 @@ const SensorCard = ({ name, value, config, comfortWord, onOpen, onDragStart, onD
       transition: 'opacity 0.2s ease, transform 0.2s ease',
       position: 'relative',
       width: { xs: '150px', md: '100%' },
-      height: { xs: '100px', md: '128px' },
+      minHeight: { xs: '120px', md: '128px' },
       borderLeft: { md: `4px solid ${config.color || '#007aff'}` },
       display: 'flex',
       flexDirection: 'column',
@@ -394,7 +394,7 @@ const Overview = ({ latest, weather, comfortDefaults, onOpenChart = () => {} }) 
     }}>
       {/* Rooms: one tile per location, held to comfort ranges */}
       <Box sx={{ gridColumn: '1 / -1' }}>
-        <RoomMap sensors={orderedSensors.map((key) => ({ key, cfg: SENSOR_CONFIG[key] || { displayName: key } }))} latest={latest} defaults={comfortDefaults} />
+        <RoomMap sensors={orderedSensors.map(([key, cfg]) => ({ key, cfg }))} latest={latest} defaults={comfortDefaults} />
       </Box>
 
       {/* Temperature Sensors */}

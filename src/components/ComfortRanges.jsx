@@ -165,7 +165,7 @@ const ComfortRanges = ({ sensorConfig, canEdit, onRefresh }) => {
                     if (v === 'custom') setSensorDraft((s) => ({ ...s, [id]: { min: String(resolved.min), max: String(resolved.max) } }));
                     else saveSensorRange(id, cfg, v);
                   }}
-                  sx={{ width: 170 }}
+                  sx={{ width: { xs: '100%', sm: 190 } }}
                 >
                   <MenuItem value="house">Use house range</MenuItem>
                   <MenuItem value="pool">Use pool range</MenuItem>

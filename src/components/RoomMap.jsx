@@ -2,6 +2,7 @@ import React from 'react';
 import { Box, Typography } from '@mui/material';
 import { AcUnit, Whatshot, CheckCircleOutline, HelpOutline } from '@mui/icons-material';
 import { comfortState, COMFORT_WORD, describeComfort, resolveComfort } from '../config/comfort';
+// Frost risk: the cold tile also gets the snowflake, so the word and icon say it.
 
 /**
  * Rooms as tiles, one per distinct location, built from the real sensors.
@@ -14,7 +15,7 @@ import { comfortState, COMFORT_WORD, describeComfort, resolveComfort } from '../
  */
 
 const STATE_STYLE = {
-  low: { icon: AcUnit, edge: '#2f6f8f', label: 'Frost risk' },
+  low: { icon: AcUnit, edge: '#2f6f8f', label: 'Too cold' },
   ok: { icon: CheckCircleOutline, edge: '#3f7d58', label: 'Comfortable' },
   high: { icon: Whatshot, edge: '#b5482c', label: 'Too warm' },
   unknown: { icon: HelpOutline, edge: '#8e8e93', label: 'No reading' },
