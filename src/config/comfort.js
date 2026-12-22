@@ -87,3 +87,12 @@ export const parseComfortDefaults = (stored) => {
   });
   return out;
 };
+
+/**
+ * Enabled sensors that keep their own range, in any group (the "M keep their
+ * own" count shown after a default change).
+ */
+export const countOwnRange = (sensorConfig) =>
+  Object.values(sensorConfig || {}).filter((cfg) =>
+    cfg?.enabled !== false && isValidRange(cfg.comfortMin, cfg.comfortMax)
+  ).length;
