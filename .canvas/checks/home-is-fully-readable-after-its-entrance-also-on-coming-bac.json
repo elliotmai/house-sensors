@@ -26,6 +26,14 @@
       "name": "Trends"
     },
     {
+      "do": "gone",
+      "text": "House average"
+    },
+    {
+      "do": "gone",
+      "text": "Opening…"
+    },
+    {
       "do": "press",
       "name": "Overview"
     },
