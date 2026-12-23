@@ -12,6 +12,13 @@
  */
 export const WHATS_NEW = [
   {
+    version: '2026.12.23.4',
+    date: 'December 2026',
+    items: [
+      '🧹 Overview is now one simple view. How the house is doing and its average sit above your sensor cards, and Map (with replay) is one tap away.',
+    ],
+  },
+  {
     version: '2026.12.23.3',
     date: 'December 2026',
     items: [

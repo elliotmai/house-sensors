@@ -47,11 +47,11 @@
     },
     {
       "do": "press",
-      "name": "List"
+      "name": "Map"
     },
     {
       "do": "see",
-      "text": "68–74°F"
+      "text": "Outside 45°F"
     }
   ]
 }

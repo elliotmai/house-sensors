@@ -33,7 +33,7 @@ export const C = {
   warmTint: '#FBE8DF',    // solid tint behind a warm sensor and warnings
 };
 
-/** The dark set: menus, Home's top section, the house map and its room sheet. */
+/** The dark set: menus, the Outside panel and the room sheet. */
 export const NIGHT = {
   deep: '#0E1311',        // wells, such as behind the map
   night: '#141A17',
@@ -75,6 +75,8 @@ export const tileFor = (state, strength = 0) => {
 /** Diagonal hatching, over anything that has no signal (same idea as on the map). */
 export const HATCH = 'repeating-linear-gradient(135deg, rgba(28, 48, 40, 0.07) 0 1px, transparent 1px 9px)';
 
+export const HATCH_LINE = 'rgba(28, 48, 40, 0.16)';
+
 /** Type: Archivo (a little wide) for headlines and readings, Inter for the rest. */
 export const FONT = {
   display: "'Archivo', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
@@ -90,9 +92,6 @@ export const SPACE = { xs: '4px', sm: '8px', md: '16px', lg: '24px', xl: '40px',
 
 /** The centered column every section of Home sits in. */
 export const PAGE = { maxWidth: 1280, width: '100%', boxSizing: 'border-box', mx: 'auto', px: { xs: 2, md: 4 } };
-
-/** Home's top section from 1024px: the summary beside the map. */
-export const HOME_SPLIT = 'clamp(320px, 34%, 400px) minmax(0, 1fr)';
 
 /** The sensor card grid, shared with its loading placeholder: two across on phones. */
 export const CARD_GRID = {

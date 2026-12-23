@@ -346,7 +346,7 @@ function App() {
         : { mt: '44px', minHeight: 'calc(100svh - 124px)' }}
       >
         {error && connected && (
-          <Box sx={{ p: 2, pb: currentTab === 0 ? 2 : 0, bgcolor: currentTab === 0 ? NIGHT.night : undefined }}>
+          <Box sx={{ p: 2, pb: 0 }}>
             <Alert severity="error" sx={NOTICE} action={(
               <Button color="inherit" disabled={retrying} onClick={retry} sx={{ textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}>
                 {retrying ? 'Trying…' : 'Try again'}
@@ -357,7 +357,7 @@ function App() {
           </Box>
         )}
         {piOffline && (
-          <Box sx={{ p: 2, pb: currentTab === 0 ? 2 : 0, bgcolor: currentTab === 0 ? NIGHT.night : undefined }}>
+          <Box sx={{ p: 2, pb: 0 }}>
             <Alert severity="warning" sx={NOTICE}>
               {lastReadingSec
                 ? `No data from the Pi for ${minsAgo} min (last reading ${new Date(data.latest.timestamp).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}). It's likely off power or internet.`
@@ -366,7 +366,7 @@ function App() {
           </Box>
         )}
         {sensorsSilent && (
-          <Box sx={{ p: 2, pb: currentTab === 0 ? 2 : 0, bgcolor: currentTab === 0 ? NIGHT.night : undefined }}>
+          <Box sx={{ p: 2, pb: 0 }}>
             <Alert severity="warning" sx={NOTICE}>
               {`The Pi is online, but no sensor has reported${sensorsSilentFor ? ` in ${sensorsSilentFor}` : ' yet'} — the readings you see are only weather.`}
               {data.diagnostics?.diagnosis && data.diagnostics.diagnosis !== 'ok'

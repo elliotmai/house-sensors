@@ -37,8 +37,8 @@ export const Glide = ({ value, digits = 1 }) => {
 };
 
 /** A dot that sends out a ring while readings are current. */
-export const LiveDot = () => (
-  <span aria-hidden="true" data-live-dot style={{ position: 'relative', display: 'inline-block', width: 8, height: 8, marginRight: 8, borderRadius: '50%', background: NIGHT.frost }}>
-    <span style={{ position: 'absolute', inset: 0, borderRadius: '50%', border: `1px solid ${NIGHT.frost}`, opacity: 0, animation: 'hs-ring 2.8s ease-out infinite' }} />
+export const LiveDot = ({ color = NIGHT.frost }) => (
+  <span aria-hidden="true" data-live-dot style={{ position: 'relative', display: 'inline-block', width: 8, height: 8, marginRight: 8, borderRadius: '50%', background: color }}>
+    <span style={{ position: 'absolute', inset: 0, borderRadius: '50%', border: `1px solid ${color}`, opacity: 0, animation: 'hs-ring 2.8s ease-out infinite' }} />
   </span>
 );

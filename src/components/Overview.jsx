@@ -307,30 +307,20 @@ const Overview = ({ latest, comfortDefaults, historical = [], historyReady = tru
             ? 'Turn one on in Settings and its readings show up here.'
             : 'A sensor appears here by itself the first time it reports a temperature.'}
         </StateMessage>
-      ) : (
-        <RoomMap
-          sensors={orderedSensors.map(([key, cfg]) => ({ key, cfg }))}
-          latest={latest}
-          historical={historical}
-          historyReady={historyReady}
-          defaults={comfortDefaults}
-          onOpenChart={onOpenChart}
-          onRefresh={onRefresh}
-        />
-      )}
+      ) : null}
 
       <Box sx={{ ...PAGE, pt: { xs: 3, md: 5 }, pb: 2 }}>
         {orderedSensors.length > 0 && (
-          <Box component="section" aria-labelledby="sensors-title">
-            <Box sx={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 2, mb: 2 }}>
-              <Box>
-                <Typography id="sensors-title" component="h2" sx={{ ...TYPE.title, fontSize: { xs: 24, md: 32 }, color: C.ink }}>
-                  Temperature sensors
-                </Typography>
-                <Typography sx={{ mt: 0.5, fontSize: 14, lineHeight: 1.45, color: C.mute }}>
-                  {reporting} of {orderedSensors.length} reporting. Tap a card for a closer look, or drag its grip to rearrange.
-                </Typography>
-              </Box>
+          <RoomMap
+            sensors={orderedSensors.map(([key, cfg]) => ({ key, cfg }))}
+            latest={latest}
+            historical={historical}
+            historyReady={historyReady}
+            defaults={comfortDefaults}
+            onOpenChart={onOpenChart}
+            onRefresh={onRefresh}
+            reporting={`${reporting} of ${orderedSensors.length} reporting`}
+            actions={(
               <ExportButton
                 filename="house-weather-snapshot"
                 columns={SNAPSHOT_COLUMNS}
@@ -339,7 +329,11 @@ const Overview = ({ latest, comfortDefaults, historical = [], historyReady = tru
                 disabled={snapshotRows.length === 0}
                 sx={{ flex: 'none', fontSize: '14px' }}
               />
-            </Box>
+            )}
+          >
+            <Typography sx={{ mb: 1.5, fontSize: 14, lineHeight: 1.45, color: C.mute }}>
+              Tap a card for a closer look, or drag its grip to rearrange.
+            </Typography>
             <Box sx={CARD_GRID}>
               {orderedSensors.map(([sensorName, config], index) => (
                 <Box key={sensorName} data-sensor-card sx={{ minWidth: 0, ...(entering ? enter(2 + index) : {}) }}>
@@ -370,7 +364,7 @@ const Overview = ({ latest, comfortDefaults, historical = [], historyReady = tru
                 </Box>
               ))}
             </Box>
-          </Box>
+          </RoomMap>
         )}
 
         {weatherData && <Outside weather={weatherData} historical={historical} historyReady={historyReady} nowSec={nowSec} onOpen={() => onOpenChart('outdoor_temp')} />}

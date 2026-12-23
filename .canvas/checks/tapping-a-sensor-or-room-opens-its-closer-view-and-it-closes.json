@@ -39,7 +39,11 @@
     },
     {
       "do": "press",
-      "name": "Coldest: Main Bathroom - under right sink, 52.2 °F. Open details"
+      "name": "Map"
+    },
+    {
+      "do": "press",
+      "name": "Main Bathroom - under right sink: 52.2 °F, Too cold. Open details"
     },
     {
       "do": "see",

@@ -11,11 +11,15 @@
     },
     {
       "do": "see",
+      "text": "Every room is too cold"
+    },
+    {
+      "do": "see",
       "text": "House average"
     },
     {
       "do": "see",
-      "text": "Warmest"
+      "text": "6 of 6 reporting"
     },
     {
       "do": "see",
@@ -23,19 +27,31 @@
     },
     {
       "do": "press",
-      "name": "List"
-    },
-    {
-      "do": "see",
-      "text": "68–74°F"
-    },
-    {
-      "do": "press",
       "name": "Map"
     },
     {
       "do": "see",
+      "text": "Outside 45°F"
+    },
+    {
+      "do": "press",
+      "name": "Cards"
+    },
+    {
+      "do": "see",
+      "text": "68–74°"
+    },
+    {
+      "do": "see",
       "text": "House average"
+    },
+    {
+      "do": "press",
+      "name": "Export"
+    },
+    {
+      "do": "see",
+      "text": "Spreadsheet"
     }
   ]
 }
