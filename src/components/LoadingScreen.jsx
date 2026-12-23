@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import Box from '@mui/material/Box';
-import Typography from '@mui/material/Typography';
+import { Box, Typography } from '@mui/material';
 import { C, MOTION, NIGHT, RADIUS, SHADOW, TYPE } from '../config/theme.js';
 
 /**

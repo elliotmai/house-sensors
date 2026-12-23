@@ -1,12 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import Box from '@mui/material/Box';
-import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
-import Typography from '@mui/material/Typography';
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
-import ToggleButton from '@mui/material/ToggleButton';
-import Chip from '@mui/material/Chip';
-import IconButton from '@mui/material/IconButton';
+import { Box, Card, CardContent, Typography, ToggleButtonGroup, ToggleButton, Chip, IconButton } from '@mui/material';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceArea } from 'recharts';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import ArrowForward from '@mui/icons-material/ArrowForward';
@@ -234,7 +227,7 @@ const Trends = ({ latest, historical, comfortDefaults, onRangeChange, focus = nu
         {/* Back/forward paging — only for the fixed sub-windows */}
         {win.hours ? (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <IconButton aria-label="Earlier readings" onClick={() => setOffset(o => o + 1)} disabled={!canBack} size="small" sx={{ color: C.accent, '&.Mui-disabled': { color: C.faint } }}>
+            <IconButton onClick={() => setOffset(o => o + 1)} disabled={!canBack} size="small" sx={{ color: C.accent, '&.Mui-disabled': { color: C.faint } }}>
               <ArrowBack fontSize="small" />
             </IconButton>
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 220 }}>
@@ -247,7 +240,7 @@ const Trends = ({ latest, historical, comfortDefaults, onRangeChange, focus = nu
                 </Typography>
               )}
             </Box>
-            <IconButton aria-label="Later readings" onClick={() => setOffset(o => Math.max(0, o - 1))} disabled={!canForward} size="small" sx={{ color: C.accent, '&.Mui-disabled': { color: C.faint } }}>
+            <IconButton onClick={() => setOffset(o => Math.max(0, o - 1))} disabled={!canForward} size="small" sx={{ color: C.accent, '&.Mui-disabled': { color: C.faint } }}>
               <ArrowForward fontSize="small" />
             </IconButton>
           </Box>

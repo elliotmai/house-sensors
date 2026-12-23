@@ -1,7 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
-import Typography from '@mui/material/Typography';
+import { Box, Button, Typography } from '@mui/material';
 import SensorsOff from '@mui/icons-material/SensorsOff';
 import ShowChart from '@mui/icons-material/ShowChart';
 import { getSensorConfig, getEnabledSensors, isSensorEnabled } from '../config/settingsUtils';
