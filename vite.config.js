@@ -7,6 +7,8 @@ export default defineConfig({
     port: 3000,
     open: true,
     host: true,
+    // Prepare the screens at startup, so the first visit doesn't wait for them.
+    warmup: { clientFiles: ['./src/**/*.jsx'] },
   },
   build: {
     outDir: 'build',
