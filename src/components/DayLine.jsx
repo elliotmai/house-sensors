@@ -36,7 +36,8 @@ const DayLine = ({ series, since, until, color, ready, height = 48, dark = false
   const last = series[series.length - 1];
   return (
     <Box component="span" aria-hidden="true" sx={{ display: 'block', position: 'relative', height, mr: '5px' }}>
-      <svg viewBox={`0 0 ${W} ${height}`} preserveAspectRatio="none" style={{ display: 'block', width: '100%', height }}>
+      {/* Draws itself once, when the history first appears. */}
+      <svg viewBox={`0 0 ${W} ${height}`} preserveAspectRatio="none" style={{ display: 'block', width: '100%', height, animation: `hs-draw 700ms ${MOTION.ease}` }}>
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor={color} stopOpacity="0.28" />
@@ -50,7 +51,7 @@ const DayLine = ({ series, since, until, color, ready, height = 48, dark = false
           <path key={`l${run[0].t}`} d={line(run)} fill="none" stroke={color} strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
         ))}
       </svg>
-      <Box component="span" sx={{ position: 'absolute', left: `${(x(last.t) / W) * 100}%`, top: `${y(last.v)}px`, width: 9, height: 9, m: '-4.5px', borderRadius: '50%', bgcolor: color }} />
+      <Box component="span" sx={{ position: 'absolute', left: `${(x(last.t) / W) * 100}%`, top: `${y(last.v)}px`, width: 9, height: 9, m: '-4.5px', borderRadius: '50%', bgcolor: color, transition: `left ${MOTION.slow} ${MOTION.ease}, top ${MOTION.slow} ${MOTION.ease}` }} />
     </Box>
   );
 };

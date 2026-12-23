@@ -11,6 +11,9 @@ import { resolveComfort } from '../config/comfort';
 import { round1 } from '../services/exportData';
 import { roomSeries } from '../config/house';
 import DayLine from './DayLine';
+import { Glide } from './motion.jsx';
+import { enter, useEntering } from './motion.js';
+import { CONFIG } from '../config/config';
 import { C, CARD_GRID, NIGHT, PAGE, RADIUS, TYPE } from '../config/theme.js';
 
 const SNAPSHOT_COLUMNS = [
@@ -37,14 +40,14 @@ const Outside = ({ weather, historical, historyReady, nowSec, onOpen }) => {
     <Box component="section" aria-labelledby="outside-title" sx={{
       mt: { xs: 3, md: 5 }, p: { xs: 2.5, md: 4 }, borderRadius: RADIUS.panel, bgcolor: NIGHT.night, color: NIGHT.plaster,
       backgroundImage: 'linear-gradient(100deg, rgba(143, 217, 196, 0.14), rgba(240, 112, 63, 0.16))',
-      display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: { xs: 3, md: 6 }, rowGap: 2.5,
+      display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: { xs: 3, md: 6 }, rowGap: 2.5, ...enter(5),
     }}>
       <Box>
         <Typography id="outside-title" component="h2" sx={{ ...TYPE.title, fontSize: 20 }}>Outside</Typography>
         {place && <Typography sx={{ fontSize: 14, color: NIGHT.mute }}>{place}</Typography>}
       </Box>
       <Typography component="p" sx={{ ...TYPE.number, fontSize: { xs: 60, md: 76 }, whiteSpace: 'nowrap' }}>
-        {weather.temp_f != null ? weather.temp_f.toFixed(1) : '--'}
+        <Glide value={weather.temp_f} />
         <Box component="span" sx={{ fontSize: 22, fontWeight: 500, letterSpacing: 0, color: NIGHT.mute, ml: '4px' }}>°F</Box>
       </Typography>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flex: '1 1 220px', minWidth: 0 }}>
@@ -255,6 +258,8 @@ const Overview = ({ latest, comfortDefaults, historical = [], historyReady = tru
 
   const nowSec = latest?.unix_timestamp ?? Math.floor(Date.now() / 1000);
   const reporting = orderedSensors.filter(([name]) => typeof latest?.[name] === 'number').length;
+  const entering = useEntering(orderedSensors.length > 0);
+  const live = !!latest?.unix_timestamp && Date.now() / 1000 - latest.unix_timestamp <= CONFIG.PI_SILENT_AFTER_MINS * 60;
   // Judged from the config, not the saved order, which catches up a moment later.
   const nothingToShow = aliveSensors.length === 0;
 
@@ -306,9 +311,10 @@ const Overview = ({ latest, comfortDefaults, historical = [], historyReady = tru
             </Box>
             <Box sx={CARD_GRID}>
               {orderedSensors.map(([sensorName, config], index) => (
-                <Box key={sensorName} data-sensor-card sx={{ minWidth: 0 }}>
+                <Box key={sensorName} data-sensor-card sx={{ minWidth: 0, ...(entering ? enter(2 + index) : {}) }}>
                   <SensorCard
                     sensorKey={sensorName}
+                    live={live}
                     value={latest?.[sensorName]}
                     config={config}
                     range={resolveComfort(config, comfortDefaults)}

@@ -1,0 +1,49 @@
+{
+  "name": "Home is fully readable after its entrance, also on coming back",
+  "steps": [
+    {
+      "do": "open",
+      "path": "/"
+    },
+    {
+      "do": "press",
+      "name": "Got it"
+    },
+    {
+      "do": "see",
+      "text": "House average"
+    },
+    {
+      "do": "see",
+      "text": "Temperature sensors"
+    },
+    {
+      "do": "see",
+      "text": "Outdoor chart"
+    },
+    {
+      "do": "press",
+      "name": "Trends"
+    },
+    {
+      "do": "press",
+      "name": "Overview"
+    },
+    {
+      "do": "see",
+      "text": "House average"
+    },
+    {
+      "do": "see",
+      "text": "Temperature sensors"
+    },
+    {
+      "do": "press",
+      "name": "List"
+    },
+    {
+      "do": "see",
+      "text": "68–74°F"
+    }
+  ]
+}

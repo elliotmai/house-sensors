@@ -12,6 +12,14 @@
  */
 export const WHATS_NEW = [
   {
+    version: '2026.12.23.2',
+    date: 'December 2026',
+    items: [
+      '✨ Overview now eases into place when it opens, and readings glide to their new values.',
+      '❄️ Rooms outside their comfort range gently glow and their icons move, a little more the further out they are. A pulsing dot shows the readings are current.',
+    ],
+  },
+  {
     version: '2026.12.23.1',
     date: 'December 2026',
     items: [

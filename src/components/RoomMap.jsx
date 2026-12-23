@@ -10,6 +10,9 @@ import KeyboardArrowUp from '@mui/icons-material/KeyboardArrowUp';
 import KeyboardArrowDown from '@mui/icons-material/KeyboardArrowDown';
 import Replay from '@mui/icons-material/Replay';
 import RoomSheet from './RoomSheet';
+import { Glide, LiveDot } from './motion.jsx';
+import { breathe, enter } from './motion.js';
+import { CONFIG } from '../config/config';
 import HouseCanvas from './HouseCanvas';
 import {
   roomsFromSensors, poolSensorsOf, averageOf, roomRange, toneOf, houseGeometry, snapshotAt, trendOf, houseSummary, shortNames,
@@ -186,13 +189,17 @@ const RoomMap = ({ sensors, latest, historical, historyReady = true, defaults, o
         <Box component="span" sx={{ display: 'block', fontSize: 13, color: PALETTE.mute }}>{label}</Box>
         <Box component="span" sx={{ display: 'block', fontSize: 15, fontWeight: 600, lineHeight: 1.3, overflowWrap: 'anywhere' }}>{labels[r.name]}</Box>
       </Box>
-      <Box component="span" sx={{ ...TYPE.number, fontSize: 26 }}>{r.avg.toFixed(1)}°</Box>
+      <Box component="span" sx={{ ...TYPE.number, fontSize: 26 }}><Glide key={r.name} value={r.avg} />°</Box>
     </ButtonBase>
   );
 
   const stamp = replaying ? `Replaying ${fmtReplay(scrubT)}`
     : latest?.timestamp ? `Updated ${new Date(latest.timestamp).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`
       : 'No readings yet';
+
+  // Signs of life only while the Pi is still sending: old readings stand still.
+  const fresh = !!latest?.unix_timestamp && Date.now() / 1000 - latest.unix_timestamp <= CONFIG.PI_SILENT_AFTER_MINS * 60;
+  const live = fresh && !replaying;
 
   return (
     <Box component="section" aria-label="House" sx={{ bgcolor: PALETTE.night, backgroundImage: `radial-gradient(90% 85% at 0% 0%, ${lean}, transparent 70%)`, color: PALETTE.plaster }}>
@@ -206,18 +213,18 @@ const RoomMap = ({ sensors, latest, historical, historyReady = true, defaults, o
         ) : (
           <Box sx={{ minWidth: 0, display: 'grid', gridTemplateColumns: wide ? 'minmax(0, 1fr)' : { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' }, columnGap: SPACE.xl, alignItems: 'end' }}>
             <Box>
-              <Typography component="h1" sx={{ ...TYPE.headline, fontSize: { xs: 36, md: 44 } }}>{summary.text}</Typography>
+              <Typography component="h1" sx={{ ...TYPE.headline, fontSize: { xs: 36, md: 44 }, ...enter(0) }}>{summary.text}</Typography>
               {houseAvg != null && (
-                <Box sx={{ mt: { xs: 2.5, md: 4 } }}>
+                <Box sx={{ mt: { xs: 2.5, md: 4 }, ...enter(1) }}>
                   <Typography component="p" sx={{ ...TYPE.number, fontSize: { xs: 84, md: 112 }, letterSpacing: '-0.045em' }}>
-                    {houseAvg.toFixed(1)}
+                    <Glide value={houseAvg} />
                     <Box component="span" sx={{ fontSize: { xs: 26, md: 32 }, fontWeight: 500, letterSpacing: 0, color: PALETTE.mute, ml: '6px' }}>°F</Box>
                   </Typography>
                   <Typography sx={{ mt: 1, fontSize: 15, fontWeight: 600 }}>{rooms.length ? 'House average' : labels[pool.name]}</Typography>
                   {versusText && <Typography sx={{ fontSize: 14, color: PALETTE.mute }}>{versusText}</Typography>}
                 </Box>
               )}
-              {rooms.length > 0 && <HouseScale rooms={rooms} range={resolveComfort(null, defaults)} outsideF={outsideF} />}
+              {rooms.length > 0 && <Box sx={enter(2)}><HouseScale rooms={rooms} range={resolveComfort(null, defaults)} outsideF={outsideF} /></Box>}
               {summary.silent > 0 && summary.total > 0 && (
                 <Typography sx={{ mt: 1, fontSize: 14, color: PALETTE.mute }}>
                   {`${summary.silent} room${summary.silent === 1 ? ' has' : 's have'} no signal`}
@@ -225,7 +232,7 @@ const RoomMap = ({ sensors, latest, historical, historyReady = true, defaults, o
               )}
             </Box>
             {reporting.length > 1 && (
-              <Box sx={{ mt: { xs: 2, md: 3 }, minWidth: 0 }}>
+              <Box sx={{ mt: { xs: 2, md: 3 }, minWidth: 0, ...enter(3) }}>
                 {extreme('Warmest', reporting[reporting.length - 1], KeyboardArrowUp, PALETTE.ember)}
                 {extreme('Coldest', reporting[0], KeyboardArrowDown, PALETTE.frost)}
               </Box>
@@ -233,9 +240,9 @@ const RoomMap = ({ sensors, latest, historical, historyReady = true, defaults, o
           </Box>
         )}
 
-        <Box sx={{ minWidth: 0 }}>
+        <Box sx={{ minWidth: 0, ...enter(2) }}>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, mb: 1.5 }}>
-            <Typography sx={{ fontSize: 13, color: PALETTE.mute, fontVariantNumeric: 'tabular-nums' }}>{stamp}</Typography>
+            <Typography sx={{ fontSize: 13, color: PALETTE.mute, fontVariantNumeric: 'tabular-nums' }}>{live && <LiveDot />}{stamp}</Typography>
             <Box role="group" aria-label="House view" sx={{ display: 'inline-flex', flex: 'none', bgcolor: PALETTE.wall, borderRadius: RADIUS.pill, p: '3px' }}>
               {[
                 { key: 'map', label: 'Map', Icon: MapIcon },
@@ -257,10 +264,9 @@ const RoomMap = ({ sensors, latest, historical, historyReady = true, defaults, o
             <>
               <Box sx={{ position: 'relative', width: '100%', aspectRatio: geometry.rooms.length > 6 ? { xs: '5 / 6', sm: '1 / 1', md: '4 / 3' } : { xs: '1 / 1', sm: '4 / 3', md: '3 / 2' }, minHeight: 0 }}>
                 <HouseCanvas scene={scene} />
-                {geometry.rooms.map((box) => {
+                {geometry.rooms.map((box, i) => {
                   const r = rooms.find((x) => x.name === box.name);
                   const word = TONE_WORD[r?.tone || 'none'];
-                  const temp = r?.avg == null ? '--' : `${Math.round(r.avg)}°`;
                   return (
                     <ButtonBase key={box.name} onClick={() => setSelectedName(box.name)}
                       aria-label={`${box.name}: ${r?.avg == null ? 'no reading' : `${r.avg.toFixed(1)} °F`}, ${word}. Open details`}
@@ -268,12 +274,13 @@ const RoomMap = ({ sensors, latest, historical, historyReady = true, defaults, o
                         width: `${box.width * 100}%`, height: `${box.height * 100}%`, boxSizing: 'border-box',
                         p: { xs: '8px 9px', md: '10px 14px' }, display: 'flex', flexDirection: 'column', alignItems: 'flex-start',
                         justifyContent: 'space-between', textAlign: 'left', minHeight: 44, overflow: 'hidden',
-                        '&.Mui-focusVisible': { outline: `2px solid ${PALETTE.plaster}`, outlineOffset: -4 } }}>
+                        '&.Mui-focusVisible': { outline: `2px solid ${PALETTE.plaster}`, outlineOffset: -4 },
+                        ...enter(3 + i), ...(fresh ? breathe(r?.tone, r?.strength) : {}) }}>
                       <Typography component="span" sx={{ fontSize: { xs: 12, sm: 13.5, md: 15 }, fontWeight: 600, lineHeight: 1.2, color: PALETTE.plaster, overflowWrap: 'anywhere', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', flexShrink: 0 }}>
                         {labels[box.name]}
                       </Typography>
                       <Typography component="span" sx={{ ...TYPE.number, fontSize: { xs: 24, md: 30 }, color: PALETTE.plaster, fontVariantNumeric: 'tabular-nums' }}>
-                        {temp}
+                        {r?.avg == null ? '--' : <><Glide value={r.avg} digits={0} />°</>}
                       </Typography>
                       <Typography component="span" sx={{ fontSize: 12.5, fontWeight: 600, color: PALETTE.plaster }}>
                         {word}
@@ -287,11 +294,12 @@ const RoomMap = ({ sensors, latest, historical, historyReady = true, defaults, o
                     sx={{ position: 'absolute', left: `${geometry.pool.left * 100}%`, top: `${geometry.pool.top * 100}%`,
                       width: `${geometry.pool.width * 100}%`, height: `${geometry.pool.height * 100}%`,
                       alignItems: 'flex-end', justifyContent: 'flex-start', p: 0, borderRadius: '14px', minHeight: 44,
-                      '&.Mui-focusVisible': { outline: `2px solid ${PALETTE.plaster}`, outlineOffset: 2 } }}>
+                      '&.Mui-focusVisible': { outline: `2px solid ${PALETTE.plaster}`, outlineOffset: 2 },
+                      ...(fresh ? breathe(pool.tone, pool.strength) : {}) }}>
                     <Box sx={{ position: 'absolute', left: 8, right: 8, top: '28%', bottom: 8, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', textAlign: 'left' }}>
                       <Typography component="span" sx={{ fontSize: 12.5, fontWeight: 600, color: PALETTE.plaster }}>{pool.name}</Typography>
                       <Typography component="span" sx={{ ...TYPE.number, fontSize: { xs: 24, md: 30 }, color: PALETTE.plaster, fontVariantNumeric: 'tabular-nums' }}>
-                        {pool.avg == null ? '--' : `${Math.round(pool.avg)}°`}
+                        {pool.avg == null ? '--' : <><Glide value={pool.avg} digits={0} />°</>}
                       </Typography>
                       <Typography component="span" sx={{ fontSize: 12, color: PALETTE.mute }}>
                         {pool.trend ? `${pool.trend[0].toUpperCase()}${pool.trend.slice(1)}` : TONE_WORD[pool.tone]}
@@ -311,7 +319,7 @@ const RoomMap = ({ sensors, latest, historical, historyReady = true, defaults, o
               {order.map((r) => {
                 const Icon = TONE_ICON[r.tone];
                 return (
-                  <Box component="li" key={r.name}>
+                  <Box component="li" key={r.name} sx={enter(order.indexOf(r))}>
                     <ButtonBase onClick={() => setSelectedName(r.name)} aria-label={`${r.name}, ${r.avg == null ? 'no reading' : `${r.avg.toFixed(1)} °F`}, ${TONE_WORD[r.tone]}`}
                       sx={{ width: '100%', textAlign: 'left', display: 'block', px: 1.5, py: 1.25, minHeight: 56, borderRadius: '12px',
                         '&:hover': { bgcolor: 'rgba(239, 232, 218, 0.06)' }, '&.Mui-focusVisible': { outline: `2px solid ${PALETTE.plaster}` } }}>
@@ -324,7 +332,7 @@ const RoomMap = ({ sensors, latest, historical, historyReady = true, defaults, o
                           </Box>
                         </Box>
                         <Typography sx={{ ...TYPE.number, fontSize: 26, color: PALETTE.plaster, fontVariantNumeric: 'tabular-nums' }}>
-                          {r.avg == null ? '--' : `${r.avg.toFixed(1)}°`}
+                          {r.avg == null ? '--' : <><Glide value={r.avg} />°</>}
                         </Typography>
                       </Box>
                       <RangeTrack avg={r.avg} range={r.range} tone={r.tone} />
@@ -360,7 +368,7 @@ const RangeTrack = ({ avg, range, tone }) => {
         <Box sx={{ position: 'absolute', top: 0, bottom: 0, left: pct(range.min), width: `calc(${pct(range.max)} - ${pct(range.min)})`, bgcolor: 'rgba(143, 217, 196, 0.35)', borderRadius: 3 }} />
       )}
       {avg != null && (
-        <Box sx={{ position: 'absolute', top: -3, left: `calc(${pct(avg)} - 6px)`, width: 12, height: 12, borderRadius: '50%', bgcolor: TONE_COLOR[tone], border: `2px solid ${PALETTE.night}` }} />
+        <Box sx={{ position: 'absolute', top: -3, left: `calc(${pct(avg)} - 6px)`, width: 12, height: 12, borderRadius: '50%', bgcolor: TONE_COLOR[tone], border: `2px solid ${PALETTE.night}`, transition: `left ${MOTION.slow} ${MOTION.ease}, background-color ${MOTION.slow} ${MOTION.ease}` }} />
       )}
     </Box>
   );

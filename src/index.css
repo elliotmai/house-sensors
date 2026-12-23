@@ -31,10 +31,37 @@ code {
   50% { opacity: 0.45; }
 }
 
+/* Home's movement (components/motion.js and motion.jsx). */
+@keyframes hs-rise {
+  from { opacity: 0; transform: translateY(12px); }
+}
+@keyframes hs-draw {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes hs-breathe {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+@keyframes hs-turn {
+  to { transform: rotate(360deg); }
+}
+@keyframes hs-flicker {
+  0%, 100% { transform: scale(1); }
+  35% { transform: scale(1.12, 1.18); }
+  65% { transform: scale(0.96); }
+}
+@keyframes hs-ring {
+  0% { transform: scale(1); opacity: 0.8; }
+  70%, 100% { transform: scale(2.8); opacity: 0; }
+}
+
 /* People who ask for less motion get no slides, fades or spins. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;

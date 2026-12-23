@@ -9,9 +9,11 @@ import TrendingUp from '@mui/icons-material/TrendingUp';
 import TrendingDown from '@mui/icons-material/TrendingDown';
 import TrendingFlat from '@mui/icons-material/TrendingFlat';
 import DayLine from './DayLine';
+import { Glide } from './motion.jsx';
+import { stateMotion } from './motion.js';
 import { comfortState, COMFORT_WORD } from '../config/comfort';
 import { roomSeries, splitPlace, toneOf, trendOf } from '../config/house';
-import { C, HATCH, MOTION, RADIUS, SHADOW, TYPE, mix, tileFor } from '../config/theme.js';
+import { C, HATCH, MOTION, RADIUS, SHADOW, TYPE, tileFor } from '../config/theme.js';
 
 /**
  * One sensor at a glance. The top half is filled by how far the reading is
@@ -42,7 +44,7 @@ const Gauge = ({ value, range, color }) => {
       <Box component="span" sx={{ position: 'absolute', top: 4, left: 0, right: 0, height: 8, borderRadius: RADIUS.pill, bgcolor: 'rgba(28, 48, 40, 0.1)' }} />
       <Box component="span" sx={{ position: 'absolute', top: 4, height: 8, left: `${pct(range.min)}%`, width: `${pct(range.max) - pct(range.min)}%`, bgcolor: '#7FB39E', borderRadius: '3px' }} />
       {value != null && (
-        <Box component="span" sx={{ position: 'absolute', top: 0, left: `clamp(0px, calc(${pct(value)}% - 8px), calc(100% - 16px))`, width: 16, height: 16, boxSizing: 'border-box', borderRadius: '50%', bgcolor: color, border: `3px solid ${C.surface}`, boxShadow: '0 1px 3px rgba(20, 40, 32, 0.45)', transition: `left ${MOTION.slow} ${MOTION.ease}` }} />
+        <Box component="span" sx={{ position: 'absolute', top: 0, left: `clamp(0px, calc(${pct(value)}% - 8px), calc(100% - 16px))`, width: 16, height: 16, boxSizing: 'border-box', borderRadius: '50%', bgcolor: color, border: `3px solid ${C.surface}`, boxShadow: '0 1px 3px rgba(20, 40, 32, 0.45)', transition: `left ${MOTION.slow} ${MOTION.ease}, background-color ${MOTION.slow} ${MOTION.ease}` }} />
       )}
       <Box component="span" sx={{ position: 'absolute', top: 18, left: `${mid}%`, transform: `translateX(-${mid}%)`, fontSize: 12, lineHeight: '18px', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: C.mute }}>
         {`${range.min}–${range.max}°`}
@@ -51,7 +53,7 @@ const Gauge = ({ value, range, color }) => {
   );
 };
 
-const SensorCard = ({ sensorKey, value, config, range, historical, historyReady, nowSec, onOpen, isDragging, dragProps, gripProps }) => {
+const SensorCard = ({ sensorKey, value, config, range, historical, historyReady, nowSec, onOpen, isDragging, dragProps, gripProps, live }) => {
   const reading = typeof value === 'number' && Number.isFinite(value) ? value : null;
   const state = comfortState(reading, range);
   const Icon = ICON[state];
@@ -86,10 +88,11 @@ const SensorCard = ({ sensorKey, value, config, range, historical, historyReady,
         bgcolor: C.surface,
         boxShadow: isDragging ? SHADOW.lift : SHADOW.rest,
         opacity: isDragging ? 0.6 : 1,
-        transition: `box-shadow ${MOTION.base} ${MOTION.ease}, opacity ${MOTION.fast} ${MOTION.ease}`,
+        transition: `box-shadow ${MOTION.base} ${MOTION.ease}, opacity ${MOTION.fast} ${MOTION.ease}, transform ${MOTION.base} ${MOTION.ease}`,
         userSelect: 'none',
         WebkitUserSelect: 'none',
-        '@media (hover: hover)': { '&:hover': { boxShadow: SHADOW.lift } },
+        '@media (hover: hover)': { '&:hover': { boxShadow: SHADOW.lift, transform: 'translateY(-3px)' } },
+        '&:active': { transform: 'scale(0.985)' },
       }}
     >
       <ButtonBase
@@ -104,7 +107,9 @@ const SensorCard = ({ sensorKey, value, config, range, historical, historyReady,
       >
         <Box component="span" sx={{
           flex: 1, display: 'flex', flexDirection: 'column', p: { xs: '14px', sm: '20px' }, color: tile.text, bgcolor: tile.fill,
-          backgroundImage: state === 'unknown' ? HATCH : state === 'ok' ? 'none' : `linear-gradient(165deg, ${tile.fill}, ${mix(tile.fill, '#000000', 0.2)})`,
+          // The shade is laid over the fill, so the fill itself can change colour smoothly.
+          backgroundImage: state === 'unknown' ? HATCH : state === 'ok' ? 'none' : 'linear-gradient(165deg, transparent, rgba(0, 0, 0, 0.2))',
+          transition: `background-color ${MOTION.slow} ${MOTION.ease}, color ${MOTION.slow} ${MOTION.ease}`,
         }}>
           <Box component="span" sx={{ display: 'block', pr: '28px', minHeight: { xs: 56, sm: 44 } }}>
             <Typography component="span" sx={{ display: 'block', fontSize: { xs: 15, sm: 17 }, fontWeight: 600, lineHeight: 1.25, overflowWrap: 'anywhere' }}>
@@ -118,13 +123,13 @@ const SensorCard = ({ sensorKey, value, config, range, historical, historyReady,
           </Box>
 
           <Typography component="span" sx={{ ...TYPE.number, display: 'block', mt: { xs: 1.5, sm: 2.5 }, fontSize: { xs: 42, sm: 64 }, whiteSpace: 'nowrap' }}>
-            {reading == null ? '--' : reading.toFixed(1)}
+            <Glide value={reading} />
             <Box component="span" sx={{ fontSize: { xs: 16, sm: 22 }, fontWeight: 500, letterSpacing: 0, color: tile.soft, ml: '3px' }}>°F</Box>
           </Typography>
 
           <Box component="span" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1, mt: 1.25 }}>
             <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: { xs: 14, sm: 15 }, fontWeight: 700, lineHeight: 1.4 }}>
-              <Icon aria-hidden="true" sx={{ fontSize: 18 }} />
+              <Icon aria-hidden="true" sx={{ fontSize: 18, ...(live ? stateMotion(state) : {}) }} />
               {COMFORT_WORD[state]}
             </Box>
             <Box component="span" sx={{ fontSize: 13, lineHeight: 1.5, color: tile.soft }}>{detail}</Box>
