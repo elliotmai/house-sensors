@@ -123,9 +123,10 @@ const META_KEYS = new Set(['timestamp', 'unix_timestamp', 'bucket_start', 'bucke
 
 /**
  * Fetch sensor configuration
- * This is the source of truth for sensor metadata
+ * This is the source of truth for sensor metadata.
+ * `strict` rethrows a failed read, so "can't connect" isn't shown as "no sensors".
  */
-export const fetchSensorConfig = async () => {
+export const fetchSensorConfig = async ({ strict = false } = {}) => {
   try {
     const hid = await poolHousehold();
     const rows = ok(await pool.from('sensors').select('id, data').eq('household_id', hid));
@@ -148,6 +149,7 @@ export const fetchSensorConfig = async () => {
     return sensorConfig;
   } catch (error) {
     console.error('Error fetching sensor config:', error);
+    if (strict) throw error;
     return {};
   }
 };
@@ -258,8 +260,9 @@ const discoverAndEnsureSensors = async (latest, currentSensorConfig) => {
 /**
  * Fetch the latest sensor snapshot (the 'live' node) plus the most recent
  * rich weather record (which carries location + icon for the Overview card).
+ * `strict` rethrows a failed read, as above.
  */
-export const fetchLatestData = async () => {
+export const fetchLatestData = async ({ strict = false } = {}) => {
   try {
     const hid = await poolHousehold();
     const [live, weatherRows, recentRows] = await Promise.all([
@@ -298,6 +301,7 @@ export const fetchLatestData = async () => {
     return converted;
   } catch (error) {
     console.error('Error fetching latest data:', error);
+    if (strict) throw error;
     return null;
   }
 };
@@ -610,8 +614,8 @@ export const fetchRecords = async () => {
  */
 export const fetchInitialData = async () => {
   const [sensorConfig, latest, diagnostics] = await Promise.all([
-    fetchSensorConfig(),
-    fetchLatestData(),
+    fetchSensorConfig({ strict: true }),
+    fetchLatestData({ strict: true }),
     fetchDiagnostics(),
   ]);
   const updatedSensorConfig = await discoverAndEnsureSensors(latest, sensorConfig);

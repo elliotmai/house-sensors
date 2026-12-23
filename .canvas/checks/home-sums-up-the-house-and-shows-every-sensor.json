@@ -1,0 +1,41 @@
+{
+  "name": "Home sums up the house and shows every sensor",
+  "steps": [
+    {
+      "do": "open",
+      "path": "/"
+    },
+    {
+      "do": "press",
+      "name": "Got it"
+    },
+    {
+      "do": "see",
+      "text": "House average"
+    },
+    {
+      "do": "see",
+      "text": "Warmest"
+    },
+    {
+      "do": "see",
+      "text": "Temperature sensors"
+    },
+    {
+      "do": "press",
+      "name": "List"
+    },
+    {
+      "do": "see",
+      "text": "68–74°F"
+    },
+    {
+      "do": "press",
+      "name": "Map"
+    },
+    {
+      "do": "see",
+      "text": "House average"
+    }
+  ]
+}

@@ -25,6 +25,12 @@ code {
   outline-offset: 2px;
 }
 
+/* Loading placeholders breathe (MOTION.pulse in config/theme.js). */
+@keyframes hs-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
 /* People who ask for less motion get no slides, fades or spins. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

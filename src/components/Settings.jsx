@@ -22,13 +22,10 @@ import {
   DialogContentText,
   DialogActions,
 } from '@mui/material';
-import {
-  Save,
-  Refresh,
-  RestartAlt,
-  UsbOff,
-  // CloudSync
-} from '@mui/icons-material';
+import Save from '@mui/icons-material/Save';
+import Refresh from '@mui/icons-material/Refresh';
+import RestartAlt from '@mui/icons-material/RestartAlt';
+import UsbOff from '@mui/icons-material/UsbOff';
 import ExportButton from './ExportButton';
 import { CONFIG } from '../config/config';
 import {

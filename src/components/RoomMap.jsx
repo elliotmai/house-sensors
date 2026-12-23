@@ -1,19 +1,30 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Box, ButtonBase, Button, Drawer, Typography, useMediaQuery } from '@mui/material';
-import { AcUnit, Whatshot, CheckCircleOutline, HelpOutline, Map as MapIcon, FormatListBulleted, Replay } from '@mui/icons-material';
+import AcUnit from '@mui/icons-material/AcUnit';
+import Whatshot from '@mui/icons-material/Whatshot';
+import CheckCircleOutline from '@mui/icons-material/CheckCircleOutline';
+import HelpOutline from '@mui/icons-material/HelpOutline';
+import MapIcon from '@mui/icons-material/Map';
+import FormatListBulleted from '@mui/icons-material/FormatListBulleted';
+import KeyboardArrowUp from '@mui/icons-material/KeyboardArrowUp';
+import KeyboardArrowDown from '@mui/icons-material/KeyboardArrowDown';
+import Replay from '@mui/icons-material/Replay';
 import RoomSheet from './RoomSheet';
 import HouseCanvas from './HouseCanvas';
 import {
-  roomsFromSensors, poolSensorsOf, averageOf, roomRange, toneOf, houseGeometry, snapshotAt, trendOf,
+  roomsFromSensors, poolSensorsOf, averageOf, roomRange, toneOf, houseGeometry, snapshotAt, trendOf, houseSummary, shortNames,
 } from '../config/house';
 import { PALETTE } from './houseCanvas';
-import { C } from '../config/theme.js';
+import { MOTION, RADIUS, SPACE, TYPE } from '../config/theme.js';
 
 /**
+ * Home's opening section: the house in one sentence, its average, and its
+ * warmest and coldest rooms, beside the map.
+ *
  * The house, from the real sensors: a cutaway plan with one room per location
  * text, glowing by temperature, a pool to the right, the outside sky above,
  * and a scrubber to replay the last week. Tap a room to see its detail (a
- * bottom sheet on phones, a side panel on laptops). A list view gives the same
+ * bottom sheet on phones, in place of the summary on laptops). A list view gives the same
  * rooms as rows with their comfort range.
  *
  * Nothing is invented: a room exists only if a sensor reports a location for
@@ -29,7 +40,7 @@ const fmtReplay = (unix) => new Date(unix * 1000).toLocaleString('en-US', {
   weekday: 'short', hour: 'numeric', minute: '2-digit',
 });
 
-const RoomMap = ({ sensors, latest, historical, defaults, onOpenChart = () => {}, onRefresh }) => {
+const RoomMap = ({ sensors, latest, historical, historyReady = true, defaults, onOpenChart = () => {}, onRefresh }) => {
   const wide = useMediaQuery('(min-width:1024px)');
   const [view, setView] = useState('map');
   const [scrubT, setScrubT] = useState(null); // null = live
@@ -111,6 +122,7 @@ const RoomMap = ({ sensors, latest, historical, defaults, onOpenChart = () => {}
       item={selected}
       position={{ index: selectedIndex + 1, total: order.length }}
       historical={historical || []}
+      historyReady={historyReady}
       nowSec={nowSec}
       defaults={defaults}
       onOpenChart={onOpenChart}
@@ -122,8 +134,8 @@ const RoomMap = ({ sensors, latest, historical, defaults, onOpenChart = () => {}
   ) : null;
 
   const scrubber = oldest != null && (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 1.5, borderTop: `1px solid rgba(239, 232, 218, 0.14)` }}>
-      <Typography component="span" sx={{ fontFamily: 'Georgia, "Times New Roman", serif', fontSize: 19, color: PALETTE.plaster, minWidth: 128, whiteSpace: 'nowrap' }}>
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 1.5, borderTop: `1px solid ${PALETTE.line}` }}>
+      <Typography component="span" sx={{ ...TYPE.title, fontSize: 16, color: PALETTE.plaster, minWidth: 128, whiteSpace: 'nowrap' }}>
         {replaying ? fmtReplay(scrubT) : 'Live'}
       </Typography>
       <Box component="input"
@@ -149,33 +161,98 @@ const RoomMap = ({ sensors, latest, historical, defaults, onOpenChart = () => {}
     </Box>
   );
 
-  return (
-    <Box sx={{ mb: 2 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
-        <Typography variant="h6" sx={{ fontSize: '17px', fontWeight: 600, color: C.ink }}>
-          House
-        </Typography>
-        <Box role="group" aria-label="House view" sx={{ display: 'inline-flex', border: '1px solid rgba(0, 0, 0, 0.12)', borderRadius: '999px', p: 0.25 }}>
-          {[
-            { key: 'map', label: 'Map', Icon: MapIcon },
-            { key: 'list', label: 'List', Icon: FormatListBulleted },
-          ].map(({ key, label, Icon }) => (
-            <ButtonBase key={key} onClick={() => setView(key)} aria-pressed={view === key}
-              sx={{ minHeight: 44, px: 1.5, gap: 0.75, borderRadius: '999px', fontSize: 14, fontWeight: 600,
-                bgcolor: view === key ? PALETTE.plaster : 'transparent', color: view === key ? PALETTE.night : C.inkSoft,
-                '&.Mui-focusVisible': { outline: `2px solid ${C.accent}`, outlineOffset: 2 } }}>
-              <Icon sx={{ fontSize: 18 }} aria-hidden="true" />
-              {label}
-            </ButtonBase>
-          ))}
-        </Box>
-      </Box>
+  const hero = rooms.length ? rooms : [pool];
+  const summary = houseSummary(hero);
+  const reporting = hero.filter((r) => r.avg != null).sort((x, y) => x.avg - y.avg);
+  const houseAvg = reporting.length ? reporting.reduce((sum, r) => sum + r.avg, 0) / reporting.length : null;
+  const versus = houseAvg == null || outsideF == null ? null : Math.round(houseAvg - outsideF);
+  const versusText = versus == null ? null
+    : versus === 0 ? 'About the same as outside'
+      : `${Math.abs(versus)}° ${versus > 0 ? 'warmer' : 'cooler'} than outside`;
+  // The backdrop leans the way the house does.
+  const lean = summary.cold > summary.warm ? 'rgba(143, 217, 196, 0.17)'
+    : summary.warm > summary.cold ? 'rgba(240, 112, 63, 0.2)' : 'rgba(239, 232, 218, 0.07)';
+  const labels = shortNames(order.map((r) => r.name));
 
-      <Box sx={{ display: wide ? 'grid' : 'block', gridTemplateColumns: wide ? 'minmax(0, 1fr) 360px' : undefined, gap: 2, alignItems: 'start' }}>
-        <Box sx={{ bgcolor: PALETTE.night, color: PALETTE.plaster, borderRadius: '16px', overflow: 'hidden', border: '1px solid rgba(239, 232, 218, 0.14)' }}>
+  const extreme = (label, r, Icon, color) => (
+    <ButtonBase onClick={() => setSelectedName(r.name)} aria-label={`${label}: ${r.name}, ${r.avg.toFixed(1)} °F. Open details`}
+      sx={{ width: '100%', minHeight: 60, px: 1.5, mx: -1.5, boxSizing: 'content-box', display: 'flex', alignItems: 'center', gap: 1.5, textAlign: 'left', borderRadius: RADIUS.control,
+        maxWidth: '100%', transition: `background-color ${MOTION.fast} ${MOTION.ease}`,
+        '&:hover': { bgcolor: PALETTE.hover }, '&.Mui-focusVisible': { outline: `2px solid ${PALETTE.plaster}` } }}>
+      <Icon aria-hidden="true" sx={{ fontSize: 22, color }} />
+      <Box component="span" sx={{ flex: 1, minWidth: 0 }}>
+        <Box component="span" sx={{ display: 'block', fontSize: 13, color: PALETTE.mute }}>{label}</Box>
+        <Box component="span" sx={{ display: 'block', fontSize: 15, fontWeight: 600, lineHeight: 1.3, overflowWrap: 'anywhere' }}>{labels[r.name]}</Box>
+      </Box>
+      <Box component="span" sx={{ ...TYPE.number, fontSize: 26 }}>{r.avg.toFixed(1)}°</Box>
+    </ButtonBase>
+  );
+
+  const stamp = replaying ? `Replaying ${fmtReplay(scrubT)}`
+    : latest?.timestamp ? `Updated ${new Date(latest.timestamp).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`
+      : 'No readings yet';
+
+  return (
+    <Box component="section" aria-label="House" sx={{ bgcolor: PALETTE.night, backgroundImage: `radial-gradient(90% 85% at 0% 0%, ${lean}, transparent 70%)`, color: PALETTE.plaster }}>
+      <Box sx={{ maxWidth: 1280, mx: 'auto', boxSizing: 'border-box', px: { xs: 2, md: 4 }, pt: { xs: 3, md: 5 }, pb: { xs: 2.5, md: 5 },
+        display: 'grid', gridTemplateColumns: wide ? '320px minmax(0, 1fr)' : 'minmax(0, 1fr)', gap: wide ? SPACE.xl : SPACE.lg, alignItems: 'start' }}>
+
+        {wide && sheet ? (
+          <Box component="aside" aria-label="Room details" sx={{ bgcolor: PALETTE.wall, borderRadius: RADIUS.panel, border: `1px solid ${PALETTE.line}`, minWidth: 0 }}>
+            {sheet}
+          </Box>
+        ) : (
+          <Box sx={{ minWidth: 0, display: 'grid', gridTemplateColumns: wide ? 'minmax(0, 1fr)' : { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' }, columnGap: SPACE.xl, alignItems: 'end' }}>
+            <Box>
+              <Typography component="h1" sx={{ ...TYPE.headline, fontSize: { xs: 32, md: 40 } }}>{summary.text}</Typography>
+              {houseAvg != null && (
+                <Box sx={{ mt: { xs: 2.5, md: 4 } }}>
+                  <Typography component="p" sx={{ ...TYPE.number, fontSize: { xs: 76, md: 96 }, letterSpacing: '-0.045em' }}>
+                    {houseAvg.toFixed(1)}
+                    <Box component="span" sx={{ fontSize: { xs: 26, md: 32 }, fontWeight: 500, letterSpacing: 0, color: PALETTE.mute, ml: '6px' }}>°F</Box>
+                  </Typography>
+                  <Typography sx={{ mt: 1, fontSize: 15, fontWeight: 600 }}>{rooms.length ? 'House average' : labels[pool.name]}</Typography>
+                  {versusText && <Typography sx={{ fontSize: 14, color: PALETTE.mute }}>{versusText}</Typography>}
+                </Box>
+              )}
+              {summary.silent > 0 && summary.total > 0 && (
+                <Typography sx={{ mt: 1, fontSize: 14, color: PALETTE.mute }}>
+                  {`${summary.silent} room${summary.silent === 1 ? ' has' : 's have'} no signal`}
+                </Typography>
+              )}
+            </Box>
+            {reporting.length > 1 && (
+              <Box sx={{ mt: { xs: 2, md: 3 }, minWidth: 0 }}>
+                {extreme('Warmest', reporting[reporting.length - 1], KeyboardArrowUp, PALETTE.ember)}
+                {extreme('Coldest', reporting[0], KeyboardArrowDown, PALETTE.frost)}
+              </Box>
+            )}
+          </Box>
+        )}
+
+        <Box sx={{ minWidth: 0 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, mb: 1.5 }}>
+            <Typography sx={{ fontSize: 13, color: PALETTE.mute, fontVariantNumeric: 'tabular-nums' }}>{stamp}</Typography>
+            <Box role="group" aria-label="House view" sx={{ display: 'inline-flex', flex: 'none', bgcolor: PALETTE.wall, borderRadius: RADIUS.pill, p: '3px' }}>
+              {[
+                { key: 'map', label: 'Map', Icon: MapIcon },
+                { key: 'list', label: 'List', Icon: FormatListBulleted },
+              ].map(({ key, label, Icon }) => (
+                <ButtonBase key={key} onClick={() => setView(key)} aria-pressed={view === key}
+                  sx={{ minHeight: 44, px: 1.75, gap: 0.75, borderRadius: RADIUS.pill, fontSize: 14, fontWeight: 600,
+                    bgcolor: view === key ? PALETTE.plaster : 'transparent', color: view === key ? PALETTE.night : PALETTE.plaster,
+                    transition: `background-color ${MOTION.fast} ${MOTION.ease}`,
+                    '&.Mui-focusVisible': { outline: `2px solid ${PALETTE.frost}`, outlineOffset: 2 } }}>
+                  <Icon sx={{ fontSize: 18 }} aria-hidden="true" />
+                  {label}
+                </ButtonBase>
+              ))}
+            </Box>
+          </Box>
+          <Box sx={{ bgcolor: PALETTE.deep, borderRadius: RADIUS.panel, overflow: 'hidden', border: `1px solid ${PALETTE.line}`, boxShadow: '0 24px 48px -28px rgba(0, 0, 0, 0.8)' }}>
           {view === 'map' ? (
             <>
-              <Box sx={{ position: 'relative', width: '100%', aspectRatio: '5 / 4', minHeight: 0 }}>
+              <Box sx={{ position: 'relative', width: '100%', aspectRatio: geometry.rooms.length > 6 ? { xs: '5 / 6', sm: '1 / 1', md: '4 / 3' } : { xs: '1 / 1', sm: '4 / 3', md: '3 / 2' }, minHeight: 0 }}>
                 <HouseCanvas scene={scene} />
                 {geometry.rooms.map((box) => {
                   const r = rooms.find((x) => x.name === box.name);
@@ -186,13 +263,13 @@ const RoomMap = ({ sensors, latest, historical, defaults, onOpenChart = () => {}
                       aria-label={`${box.name}: ${r?.avg == null ? 'no reading' : `${r.avg.toFixed(1)} °F`}, ${word}. Open details`}
                       sx={{ position: 'absolute', left: `${box.left * 100}%`, top: `${box.top * 100}%`,
                         width: `${box.width * 100}%`, height: `${box.height * 100}%`, boxSizing: 'border-box',
-                        p: '8px 9px', display: 'flex', flexDirection: 'column', alignItems: 'flex-start',
+                        p: { xs: '8px 9px', md: '10px 14px' }, display: 'flex', flexDirection: 'column', alignItems: 'flex-start',
                         justifyContent: 'space-between', textAlign: 'left', minHeight: 44, overflow: 'hidden',
                         '&.Mui-focusVisible': { outline: `2px solid ${PALETTE.plaster}`, outlineOffset: -4 } }}>
-                      <Typography component="span" sx={{ fontSize: 12.5, fontWeight: 600, lineHeight: 1.2, color: PALETTE.plaster, overflowWrap: 'anywhere' }}>
-                        {box.name}
+                      <Typography component="span" sx={{ fontSize: { xs: 12, sm: 13.5, md: 15 }, fontWeight: 600, lineHeight: 1.2, color: PALETTE.plaster, overflowWrap: 'anywhere', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', flexShrink: 0 }}>
+                        {labels[box.name]}
                       </Typography>
-                      <Typography component="span" sx={{ fontFamily: 'Georgia, "Times New Roman", serif', fontSize: 24, lineHeight: 1, color: PALETTE.plaster, fontVariantNumeric: 'tabular-nums' }}>
+                      <Typography component="span" sx={{ ...TYPE.number, fontSize: { xs: 24, md: 30 }, color: PALETTE.plaster, fontVariantNumeric: 'tabular-nums' }}>
                         {temp}
                       </Typography>
                       <Typography component="span" sx={{ fontSize: 12, fontWeight: 600, color: TONE_COLOR[r?.tone || 'none'] }}>
@@ -210,7 +287,7 @@ const RoomMap = ({ sensors, latest, historical, defaults, onOpenChart = () => {}
                       '&.Mui-focusVisible': { outline: `2px solid ${PALETTE.plaster}`, outlineOffset: 2 } }}>
                     <Box sx={{ position: 'absolute', left: 8, right: 8, top: '28%', bottom: 8, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', textAlign: 'left' }}>
                       <Typography component="span" sx={{ fontSize: 12.5, fontWeight: 600, color: PALETTE.plaster }}>{pool.name}</Typography>
-                      <Typography component="span" sx={{ fontFamily: 'Georgia, "Times New Roman", serif', fontSize: 24, lineHeight: 1, color: PALETTE.plaster, fontVariantNumeric: 'tabular-nums' }}>
+                      <Typography component="span" sx={{ ...TYPE.number, fontSize: { xs: 24, md: 30 }, color: PALETTE.plaster, fontVariantNumeric: 'tabular-nums' }}>
                         {pool.avg == null ? '--' : `${Math.round(pool.avg)}°`}
                       </Typography>
                       <Typography component="span" sx={{ fontSize: 12, color: PALETTE.mute }}>
@@ -243,7 +320,7 @@ const RoomMap = ({ sensors, latest, historical, defaults, onOpenChart = () => {}
                             <Typography sx={{ fontSize: 12.5, color: TONE_COLOR[r.tone] }}>{TONE_WORD[r.tone]}{r.range ? ` · ${r.range.min}–${r.range.max}°F` : ''}</Typography>
                           </Box>
                         </Box>
-                        <Typography sx={{ fontFamily: 'Georgia, "Times New Roman", serif', fontSize: 24, color: PALETTE.plaster, fontVariantNumeric: 'tabular-nums' }}>
+                        <Typography sx={{ ...TYPE.number, fontSize: 26, color: PALETTE.plaster, fontVariantNumeric: 'tabular-nums' }}>
                           {r.avg == null ? '--' : `${r.avg.toFixed(1)}°`}
                         </Typography>
                       </Box>
@@ -254,19 +331,14 @@ const RoomMap = ({ sensors, latest, historical, defaults, onOpenChart = () => {}
               })}
             </Box>
           )}
-          {scrubber}
-        </Box>
-
-        {wide && sheet && (
-          <Box component="aside" aria-label="Room details" sx={{ bgcolor: PALETTE.wall, color: PALETTE.plaster, borderRadius: '16px', border: '1px solid rgba(239, 232, 218, 0.14)', position: 'sticky', top: 72 }}>
-            {sheet}
+            {scrubber}
           </Box>
-        )}
+        </Box>
       </Box>
 
       {!wide && (
         <Drawer anchor="bottom" open={!!selected} onClose={() => setSelectedName(null)}
-          slotProps={{ paper: { sx: { bgcolor: PALETTE.wall, color: PALETTE.plaster, maxHeight: '88dvh', borderTopLeftRadius: 20, borderTopRightRadius: 20 } } }}>
+          slotProps={{ paper: { sx: { bgcolor: PALETTE.wall, backgroundImage: 'none', color: PALETTE.plaster, maxHeight: '88dvh', borderTopLeftRadius: 20, borderTopRightRadius: 20 } } }}>
           {sheet}
         </Drawer>
       )}

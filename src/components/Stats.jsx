@@ -1,9 +1,19 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Box, Card, CardContent, Typography, Divider, CircularProgress, Avatar } from '@mui/material';
-import {
-  ArrowUpward, ArrowDownward, DriveFileRenameOutline, PlaceOutlined, WifiOff, Wifi,
-  ToggleOn, ToggleOff, AddCircleOutline, History, LocalFireDepartment, AcUnit, SwapVert, Sensors,
-} from '@mui/icons-material';
+import ArrowUpward from '@mui/icons-material/ArrowUpward';
+import ArrowDownward from '@mui/icons-material/ArrowDownward';
+import DriveFileRenameOutline from '@mui/icons-material/DriveFileRenameOutline';
+import PlaceOutlined from '@mui/icons-material/PlaceOutlined';
+import WifiOff from '@mui/icons-material/WifiOff';
+import Wifi from '@mui/icons-material/Wifi';
+import ToggleOn from '@mui/icons-material/ToggleOn';
+import ToggleOff from '@mui/icons-material/ToggleOff';
+import AddCircleOutline from '@mui/icons-material/AddCircleOutline';
+import History from '@mui/icons-material/History';
+import LocalFireDepartment from '@mui/icons-material/LocalFireDepartment';
+import AcUnit from '@mui/icons-material/AcUnit';
+import SwapVert from '@mui/icons-material/SwapVert';
+import Sensors from '@mui/icons-material/Sensors';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { fetchStatsBundle } from '../services/api';
 import { enabledSensorKeys, isSensorEnabled } from '../config/settingsUtils';

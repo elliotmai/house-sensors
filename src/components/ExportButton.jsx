@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Button, Menu, MenuItem, ListItemIcon, ListItemText, Snackbar, Alert } from '@mui/material';
-import { FileDownloadOutlined, TableChartOutlined, DataObjectOutlined } from '@mui/icons-material';
+import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
+import TableChartOutlined from '@mui/icons-material/TableChartOutlined';
+import DataObjectOutlined from '@mui/icons-material/DataObjectOutlined';
 import { exportData } from '../services/exportData';
 import { C } from '../config/theme.js';
 

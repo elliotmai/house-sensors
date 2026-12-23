@@ -6,15 +6,10 @@
  * canvas text, so it stays selectable and readable by assistive tech.
  */
 
-// Palette from the approved house-sensors-v4 mockup.
-export const PALETTE = {
-  night: '#141A17',
-  wall: '#1E2723',
-  wall2: '#26302B',
-  plaster: '#EFE8DA',
-  ember: '#F0703F',
-  frost: '#8FD9C4',
-};
+import { NIGHT } from '../config/theme.js';
+
+// Palette from the approved house-sensors-v4 mockup, now shared by the whole app.
+export const PALETTE = NIGHT;
 
 const rgba = (hex, a) => {
   const n = parseInt(hex.slice(1), 16);

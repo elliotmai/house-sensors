@@ -1,138 +1,51 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Box, Typography } from '@mui/material';
-import { C } from '../config/theme.js';
+import { C, MOTION, NIGHT, RADIUS, SHADOW, TYPE } from '../config/theme.js';
 
-const MESSAGES = [
-  'Connecting to sensors…',
-  'Reading temperatures…',
-  'Loading recent history…',
-  'Almost there…',
-];
+/**
+ * Home's own shape while the first readings load, so nothing jumps when they
+ * arrive. It never shows a temperature: there isn't one yet.
+ */
+const Block = ({ dark = false, sx }) => (
+  <Box sx={{ borderRadius: RADIUS.control, bgcolor: dark ? NIGHT.wall2 : 'rgba(28, 48, 40, 0.09)', animation: MOTION.pulse, ...sx }} />
+);
 
 const LoadingScreen = () => {
-  const [messageIndex, setMessageIndex] = useState(0);
-  const [temp, setTemp] = useState(72);
-
+  const [slow, setSlow] = useState(false);
   useEffect(() => {
-    const msgTimer = setInterval(() => {
-      setMessageIndex(i => (i + 1) % MESSAGES.length);
-    }, 1800);
-
-    // Gentle fluctuation around a plausible indoor temperature to mimic a live sensor.
-    const tempTimer = setInterval(() => {
-      setTemp(prev => {
-        const drift = Math.random() < 0.5 ? -1 : 1;
-        const next = prev + drift;
-        if (next < 68) return 69;
-        if (next > 78) return 77;
-        return next;
-      });
-    }, 450);
-
-    return () => {
-      clearInterval(msgTimer);
-      clearInterval(tempTimer);
-    };
+    const timer = setTimeout(() => setSlow(true), 5000);
+    return () => clearTimeout(timer);
   }, []);
 
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'center',
-        alignItems: 'center',
-        minHeight: '100vh',
-        bgcolor: 'white',
-        gap: 3,
-        px: 2,
-      }}
-    >
-      <svg
-        width="110"
-        height="240"
-        viewBox="0 0 110 240"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-      >
-        {/* Tube background */}
-        <rect
-          x="42"
-          y="18"
-          width="26"
-          height="160"
-          rx="13"
-          fill="#f2f2f7"
-          stroke="#d1d1d6"
-          strokeWidth="2"
-        />
-        {/* Bulb background */}
-        <circle cx="55" cy="195" r="28" fill={C.alert} stroke="#d1d1d6" strokeWidth="2" />
-        {/* Bulb highlight */}
-        <circle cx="48" cy="188" r="8" fill="rgba(255,255,255,0.28)" />
-
-        {/* Animated mercury column. Bottom anchored at y=176 (bulb top inside tube). */}
-        <rect x="46" width="18" fill={C.alert} rx="2">
-          <animate
-            attributeName="y"
-            values="160;30;160"
-            keyTimes="0;0.5;1"
-            dur="2.6s"
-            repeatCount="indefinite"
-            calcMode="spline"
-            keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"
-          />
-          <animate
-            attributeName="height"
-            values="16;146;16"
-            keyTimes="0;0.5;1"
-            dur="2.6s"
-            repeatCount="indefinite"
-            calcMode="spline"
-            keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"
-          />
-        </rect>
-
-        {/* Tick marks */}
-        {[42, 70, 98, 126, 154].map(y => (
-          <line
-            key={y}
-            x1="70"
-            y1={y}
-            x2="78"
-            y2={y}
-            stroke="#c7c7cc"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-          />
+    <Box aria-busy="true">
+      <Box sx={{ bgcolor: NIGHT.night, color: NIGHT.plaster }}>
+        <Box sx={{
+          maxWidth: 1280, mx: 'auto', boxSizing: 'border-box', px: { xs: 2, md: 4 }, py: { xs: 3, md: 5 }, display: 'grid', gap: { xs: 3, md: 5 },
+          '@media (min-width:1024px)': { gridTemplateColumns: '320px minmax(0, 1fr)' },
+        }}>
+          <Box role="status">
+            <Typography component="h1" sx={{ ...TYPE.headline, fontSize: { xs: 30, md: 38 } }}>
+              Connecting to your sensors…
+            </Typography>
+            <Typography sx={{ mt: 1.5, fontSize: 15, lineHeight: 1.5, color: NIGHT.mute, minHeight: 45 }}>
+              {slow ? 'This is taking longer than usual. Still trying.' : 'Getting the latest readings.'}
+            </Typography>
+            <Block dark sx={{ mt: 2, width: 180, height: 76 }} />
+          </Box>
+          <Block dark sx={{ borderRadius: RADIUS.panel, aspectRatio: { xs: '1 / 1', sm: '4 / 3', md: '3 / 2' } }} />
+        </Box>
+      </Box>
+      <Box sx={{ maxWidth: 1280, mx: 'auto', boxSizing: 'border-box', px: { xs: 2, md: 4 }, py: { xs: 3, md: 5 }, display: 'grid', gap: { xs: 1.5, sm: 2 }, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(auto-fill, minmax(240px, 1fr))' } }}>
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <Box key={i} sx={{ p: 2, borderRadius: RADIUS.card, bgcolor: C.surface, boxShadow: SHADOW.rest }}>
+            <Block sx={{ width: '65%', height: 16 }} />
+            <Block sx={{ width: '80%', height: 42, mt: 2.5 }} />
+            <Block sx={{ height: 8, mt: 4 }} />
+            <Block sx={{ height: 44, mt: 2 }} />
+          </Box>
         ))}
-      </svg>
-
-      <Typography
-        sx={{
-          fontSize: '56px',
-          fontWeight: 600,
-          color: C.ink,
-          letterSpacing: '-2px',
-          fontVariantNumeric: 'tabular-nums',
-          lineHeight: 1,
-          mt: -1,
-        }}
-      >
-        {temp}&deg;F
-      </Typography>
-
-      <Typography
-        sx={{
-          fontSize: '15px',
-          color: C.mute,
-          fontWeight: 500,
-          minHeight: '22px',
-          textAlign: 'center',
-        }}
-      >
-        {MESSAGES[messageIndex]}
-      </Typography>
+      </Box>
     </Box>
   );
 };

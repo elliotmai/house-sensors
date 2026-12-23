@@ -240,3 +240,43 @@ export const houseGeometry = ({ names, cols = 3, hasPool = false }) => {
     pool: hasPool ? { left: 0.76, top: 0.46, width: 0.2, height: 0.27 } : null,
   };
 };
+
+/** Split location text like 'Laundry Room - counter under window' into the room and the spot in it. */
+export const splitPlace = (name) => {
+  const m = /^(.+?)\s+[-–—]\s+(.+)$/.exec(name || '');
+  return m ? { room: m[1], spot: m[2] } : { room: name || '', spot: null };
+};
+
+/** Short labels for the map: just the room, unless two locations would then read the same. */
+export const shortNames = (names) => {
+  const count = {};
+  names.forEach((n) => { const { room } = splitPlace(n); count[room] = (count[room] || 0) + 1; });
+  return Object.fromEntries(names.map((n) => {
+    const { room } = splitPlace(n);
+    return [n, count[room] === 1 ? room : n];
+  }));
+};
+
+/**
+ * The house in one sentence, from items with a `tone` ('cold' | 'warm' | 'ok' | 'none').
+ * Rooms with no signal are never counted as comfortable: `silent` says how many there are.
+ */
+export const houseSummary = (items) => {
+  const of = (tone) => items.filter((r) => r.tone === tone).length;
+  const cold = of('cold');
+  const warm = of('warm');
+  const silent = of('none');
+  const total = items.length - silent;
+  const rooms = (n) => `${n} room${n === 1 ? '' : 's'}`;
+  let text;
+  if (!total) text = 'No rooms are reporting';
+  else if (cold && warm) text = `${rooms(cold)} too cold, ${warm} too warm`;
+  else if (cold || warm) {
+    const n = cold || warm;
+    const word = cold ? 'too cold' : 'too warm';
+    if (n === total && total > 1 && !silent) text = `Every room is ${word}`;
+    else text = `${rooms(n)} ${n === 1 ? 'is' : 'are'} ${word}`;
+  } else if (silent) text = `${rooms(total)} comfortable, ${silent} quiet`;
+  else text = total === 1 ? 'The room is comfortable' : 'Every room is comfortable';
+  return { text, cold, warm, silent, total };
+};

@@ -12,6 +12,16 @@
  */
 export const WHATS_NEW = [
   {
+    version: '2026.12.23',
+    date: 'December 2026',
+    items: [
+      '✨ Overview has a bold new look. It opens with the house in one sentence, the average temperature, and your coldest and warmest rooms. Tap either one for its details.',
+      '🌡️ Each sensor card now shows how far the reading is from its comfort range, the last 24 hours as a line, and whether it is rising or falling.',
+      '👆 On a phone you can scroll right over the sensor cards. To rearrange them, drag the grip in the corner of a card.',
+      '📡 If the app can’t reach your sensors, it now says so, keeps the last readings on screen, and gives you a Try again button.',
+    ],
+  },
+  {
     version: '2026.12.22',
     date: 'December 2026',
     items: [

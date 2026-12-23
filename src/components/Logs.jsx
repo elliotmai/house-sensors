@@ -1,6 +1,13 @@
 import React, { useState, useMemo } from 'react';
 import { Box, Card, CardContent, Typography, Chip, TextField, InputAdornment, ButtonBase } from '@mui/material';
-import { Info, Warning, Error as ErrorIcon, Inbox, Search as SearchIcon, ExpandMore, ExpandLess, ContentCopy } from '@mui/icons-material';
+import Info from '@mui/icons-material/Info';
+import Warning from '@mui/icons-material/Warning';
+import ErrorIcon from '@mui/icons-material/Error';
+import Inbox from '@mui/icons-material/Inbox';
+import SearchIcon from '@mui/icons-material/Search';
+import ExpandMore from '@mui/icons-material/ExpandMore';
+import ExpandLess from '@mui/icons-material/ExpandLess';
+import ContentCopy from '@mui/icons-material/ContentCopy';
 import ExportButton from './ExportButton';
 import { C } from '../config/theme.js';
 

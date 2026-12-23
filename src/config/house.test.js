@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   roomsFromSensors, layoutRooms, averageOf, roomState, snapshotAt, roomSeries,
   timeInComfortByRoom, hourOfDayAverages, bestAndWorstDay, trendOf, comfortBands,
-  poolSensorsOf,
+  poolSensorsOf, houseSummary, shortNames,
 } from './house.js';
 import { DEFAULT_COMFORT } from './comfort.js';
 
@@ -149,4 +149,21 @@ test('houseGeometry: rooms stay inside the house box and the pool moves in only 
   assert.ok(g.pool && g.pool.left > g.house.left + g.house.width);
   assert.equal(houseGeometry({ names: [] }).rooms.length, 0);
   assert.equal(houseGeometry({ names: ['A'] }).pool, null);
+});
+
+test('houseSummary: counts what is wrong and never calls a quiet room comfortable', () => {
+  const of = (...tones) => houseSummary(tones.map((tone) => ({ tone }))).text;
+  assert.equal(of('cold', 'cold'), 'Every room is too cold');
+  assert.equal(of('cold', 'ok'), '1 room is too cold');
+  assert.equal(of('cold', 'warm', 'warm'), '1 room too cold, 2 too warm');
+  assert.equal(of('ok', 'ok'), 'Every room is comfortable');
+  assert.equal(of('ok', 'none'), '1 room comfortable, 1 quiet');
+  assert.equal(of('cold', 'cold', 'none'), '2 rooms are too cold');
+  assert.equal(of('none'), 'No rooms are reporting');
+});
+
+test('shortNames: drops the spot unless two rooms would read the same', () => {
+  assert.deepEqual(shortNames(['Office - shelf', 'Bath - sink', 'Bath - window', 'Den']), {
+    'Office - shelf': 'Office', 'Bath - sink': 'Bath - sink', 'Bath - window': 'Bath - window', Den: 'Den',
+  });
 });

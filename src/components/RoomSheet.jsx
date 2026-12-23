@@ -1,10 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Box, Button, ButtonBase, IconButton, Typography } from '@mui/material';
-import { Add, ChevronLeft, ChevronRight, Close, Remove, ShowChart, Undo } from '@mui/icons-material';
+import Add from '@mui/icons-material/Add';
+import ChevronLeft from '@mui/icons-material/ChevronLeft';
+import ChevronRight from '@mui/icons-material/ChevronRight';
+import Close from '@mui/icons-material/Close';
+import Remove from '@mui/icons-material/Remove';
+import ShowChart from '@mui/icons-material/ShowChart';
+import Undo from '@mui/icons-material/Undo';
 import { updateSensorConfig } from '../services/api';
 import { isValidRange, resolveComfort, describeComfort, timeInComfort, comfortState } from '../config/comfort';
 import { roomSeries } from '../config/house';
 import { PALETTE } from './houseCanvas';
+import { TYPE } from '../config/theme.js';
 
 /**
  * Detail for one room (or the pool): the last 24 hours with its comfort band,
@@ -19,13 +26,13 @@ const fmtTime = (unix) => (unix
 const DAY = 86400;
 
 /** The last 24 hours as a line, with the comfort band shaded behind it. */
-const Sparkline = ({ series, min, max, since, until, name }) => {
+const Sparkline = ({ series, min, max, since, until, name, ready }) => {
   const W = 300;
   const H = 96;
   const pad = 6;
   if (!series.length) {
     return (
-      <Typography sx={{ fontSize: 14, color: PALETTE.mute, py: 2 }}>No readings in the last 24 hours.</Typography>
+      <Typography sx={{ fontSize: 14, color: PALETTE.mute, py: 2 }}>{ready ? 'No readings in the last 24 hours.' : 'Loading the last 24 hours…'}</Typography>
     );
   }
   const vs = series.map((p) => p.v);
@@ -53,7 +60,7 @@ const Stepper = ({ label, value, onChange, disabled }) => (
       sx={{ width: 44, height: 44, color: PALETTE.plaster, border: '1px solid rgba(239, 232, 218, 0.2)', borderRadius: '10px' }}>
       <Remove />
     </IconButton>
-    <Typography component="span" sx={{ fontFamily: 'Georgia, "Times New Roman", serif', fontSize: 22, color: PALETTE.plaster, fontVariantNumeric: 'tabular-nums' }}>
+    <Typography component="span" sx={{ ...TYPE.number, fontSize: 22, color: PALETTE.plaster, fontVariantNumeric: 'tabular-nums' }}>
       {value}°
     </Typography>
     <IconButton aria-label={`Raise the ${label.toLowerCase()} limit`} disabled={disabled} onClick={() => onChange(value + 1)}
@@ -63,7 +70,7 @@ const Stepper = ({ label, value, onChange, disabled }) => (
   </Box>
 );
 
-const RoomSheet = ({ item, position, historical, nowSec, defaults, onOpenChart, onRefresh, onPrev, onNext, onClose }) => {
+const RoomSheet = ({ item, position, historical, historyReady = true, nowSec, defaults, onOpenChart, onRefresh, onPrev, onNext, onClose }) => {
   const { name, members, isPool } = item;
   const cfgFirst = members[0].cfg;
   const resolved = resolveComfort(cfgFirst, defaults);
@@ -121,7 +128,7 @@ const RoomSheet = ({ item, position, historical, nowSec, defaults, onOpenChart, 
     <Box component="section" aria-labelledby="room-sheet-title" sx={{ p: 2.5, display: 'flex', flexDirection: 'column', gap: 2, boxSizing: 'border-box', maxWidth: '100%', overflowX: 'hidden' }}>
       <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography id="room-sheet-title" component="h2" sx={{ fontFamily: 'Georgia, "Times New Roman", serif', fontSize: 28, lineHeight: 1.1, color: PALETTE.plaster, overflowWrap: 'anywhere' }}>
+          <Typography id="room-sheet-title" component="h2" sx={{ ...TYPE.headline, fontSize: 24, color: PALETTE.plaster, overflowWrap: 'anywhere' }}>
             {name}
           </Typography>
           <Typography sx={{ fontSize: 12, color: PALETTE.mute }}>{position.index} of {position.total}</Typography>
@@ -133,7 +140,7 @@ const RoomSheet = ({ item, position, historical, nowSec, defaults, onOpenChart, 
 
       <Box>
         <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1.5, flexWrap: 'wrap' }}>
-          <Typography component="span" sx={{ fontFamily: 'Georgia, "Times New Roman", serif', fontSize: 52, lineHeight: 1, color: PALETTE.plaster, fontVariantNumeric: 'tabular-nums' }}>
+          <Typography component="span" sx={{ ...TYPE.number, fontSize: 52, color: PALETTE.plaster, fontVariantNumeric: 'tabular-nums' }}>
             {avg == null ? '--' : avg.toFixed(1)}
             {avg != null && <Box component="span" sx={{ fontSize: 22, ml: 0.5 }}>°F</Box>}
           </Typography>
@@ -147,7 +154,7 @@ const RoomSheet = ({ item, position, historical, nowSec, defaults, onOpenChart, 
       </Box>
 
       <Box>
-        <Sparkline series={series} min={resolved.min} max={resolved.max} since={nowSec - DAY} until={nowSec} name={name} />
+        <Sparkline series={series} min={resolved.min} max={resolved.max} since={nowSec - DAY} until={nowSec} name={name} ready={historyReady} />
         <Typography sx={{ fontSize: 12.5, color: PALETTE.mute, mt: 1, maxWidth: '65ch', lineHeight: 1.5 }}>
           Last 24 hours. The shaded band is this room’s comfort range.
         </Typography>
