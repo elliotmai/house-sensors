@@ -52,3 +52,10 @@ export const stateMotion = (state) => {
   if (state === 'high') return { transformOrigin: '50% 90%', [MOVING]: { animation: 'hs-flicker 2.4s ease-in-out infinite' } };
   return {};
 };
+
+/** sx for something that opens when tapped: it answers the pointer and gives way under a press. */
+export const touchable = (tint, ring) => ({
+  transition: `background-color ${MOTION.fast} ${MOTION.ease}, box-shadow ${MOTION.fast} ${MOTION.ease}, transform ${MOTION.fast} ${MOTION.ease}`,
+  '@media (hover: hover)': { '&:hover': { backgroundColor: tint, ...(ring ? { boxShadow: ring } : {}) } },
+  '&:active': { transform: 'scale(0.97)' },
+});

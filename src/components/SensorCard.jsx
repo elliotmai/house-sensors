@@ -91,18 +91,21 @@ const SensorCard = ({ sensorKey, value, config, range, historical, historyReady,
         transition: `box-shadow ${MOTION.base} ${MOTION.ease}, opacity ${MOTION.fast} ${MOTION.ease}, transform ${MOTION.base} ${MOTION.ease}`,
         userSelect: 'none',
         WebkitUserSelect: 'none',
-        '@media (hover: hover)': { '&:hover': { boxShadow: SHADOW.lift, transform: 'translateY(-3px)' } },
-        '&:active': { transform: 'scale(0.985)' },
+        '& [data-reading]': { transformOrigin: '0 100%', transition: `transform ${MOTION.base} ${MOTION.ease}` },
+        '@media (hover: hover)': { '&:hover': { boxShadow: `0 0 0 2px ${MARK[state]}, ${SHADOW.lift}`, transform: 'translateY(-4px)' }, '&:hover [data-reading]': { transform: 'scale(1.06)' } },
+        '&:has(.Mui-focusVisible)': { boxShadow: SHADOW.lift, transform: 'translateY(-4px)' },
+        '&:has(.Mui-focusVisible) [data-reading]': { transform: 'scale(1.06)' },
+        '&:active': { transform: 'scale(0.97)' },
       }}
     >
       <ButtonBase
         component="div"
         onClick={onOpen}
-        aria-label={`${config.displayName}: ${reading != null ? `${reading.toFixed(1)} °F` : 'no reading'}, ${COMFORT_WORD[state]}. Open its chart`}
+        aria-label={`${config.displayName}: ${reading != null ? `${reading.toFixed(1)} °F` : 'no reading'}, ${COMFORT_WORD[state]}. Open details`}
         sx={{
           width: '100%', height: '100%', borderRadius: RADIUS.panel, overflow: 'hidden',
           display: 'flex', flexDirection: 'column', alignItems: 'stretch', justifyContent: 'flex-start', textAlign: 'left',
-          '&.Mui-focusVisible': { outline: `2px solid ${C.accent}`, outlineOffset: 2 },
+          '&.Mui-focusVisible': { outline: `3px solid ${C.accent}`, outlineOffset: 3 },
         }}
       >
         <Box component="span" sx={{
@@ -122,7 +125,7 @@ const SensorCard = ({ sensorKey, value, config, range, historical, historyReady,
             )}
           </Box>
 
-          <Typography component="span" sx={{ ...TYPE.number, display: 'block', mt: { xs: 1.5, sm: 2.5 }, fontSize: { xs: 42, sm: 64 }, whiteSpace: 'nowrap' }}>
+          <Typography component="span" data-reading sx={{ ...TYPE.number, display: 'block', mt: { xs: 1.5, sm: 2.5 }, fontSize: { xs: 42, sm: 64 }, whiteSpace: 'nowrap' }}>
             <Glide value={reading} />
             <Box component="span" sx={{ fontSize: { xs: 16, sm: 22 }, fontWeight: 500, letterSpacing: 0, color: tile.soft, ml: '3px' }}>°F</Box>
           </Typography>

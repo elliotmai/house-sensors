@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Box, ButtonBase, Button, Drawer, Typography, useMediaQuery } from '@mui/material';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Box, ButtonBase, Button, Typography, useMediaQuery } from '@mui/material';
 import AcUnit from '@mui/icons-material/AcUnit';
 import Whatshot from '@mui/icons-material/Whatshot';
 import CheckCircleOutline from '@mui/icons-material/CheckCircleOutline';
@@ -10,8 +10,9 @@ import KeyboardArrowUp from '@mui/icons-material/KeyboardArrowUp';
 import KeyboardArrowDown from '@mui/icons-material/KeyboardArrowDown';
 import Replay from '@mui/icons-material/Replay';
 import RoomSheet from './RoomSheet';
+import DetailDialog from './DetailDialog';
 import { Glide, LiveDot } from './motion.jsx';
-import { breathe, enter } from './motion.js';
+import { breathe, enter, touchable } from './motion.js';
 import { CONFIG } from '../config/config';
 import HouseCanvas from './HouseCanvas';
 import {
@@ -28,8 +29,8 @@ import { HOME_SPLIT, MOTION, PAGE, RADIUS, SPACE, TYPE } from '../config/theme.j
  *
  * The house, from the real sensors: a cutaway plan with one room per location
  * text, glowing by temperature, a pool to the right, the outside sky above,
- * and a scrubber to replay the last week. Tap a room to see its detail (a
- * bottom sheet on phones, in place of the summary on laptops). A list view gives the same
+ * and a scrubber to replay the last week. Tap a room to open its closer view
+ * (DetailDialog), which grows out of what was tapped. A list view gives the same
  * rooms as rows with their comfort range.
  *
  * Nothing is invented: a room exists only if a sensor reports a location for
@@ -109,8 +110,14 @@ const RoomMap = ({ sensors, latest, historical, historyReady = true, defaults, o
   const order = useMemo(() => (pool ? [...rooms, pool] : rooms), [rooms, pool]);
   const selectedIndex = selectedName ? order.findIndex((r) => r.name === selectedName) : -1;
   const selected = selectedIndex >= 0 ? order[selectedIndex] : null;
+  const originRef = useRef(null);
+  const open = (name, e) => {
+    originRef.current = e.currentTarget.getBoundingClientRect();
+    setSelectedName(name);
+  };
   const step = (dir) => {
     if (!order.length) return;
+    originRef.current = null; // it no longer matches what was tapped, so closing just fades
     const next = (selectedIndex + dir + order.length) % order.length;
     setSelectedName(order[next].name);
   };
@@ -135,6 +142,7 @@ const RoomMap = ({ sensors, latest, historical, historyReady = true, defaults, o
       onPrev={() => step(-1)}
       onNext={() => step(1)}
       onClose={() => setSelectedName(null)}
+      replayAt={replaying ? fmtReplay(scrubT) : null}
     />
   ) : null;
 
@@ -180,10 +188,9 @@ const RoomMap = ({ sensors, latest, historical, historyReady = true, defaults, o
   const labels = shortNames(order.map((r) => r.name));
 
   const extreme = (label, r, Icon, color) => (
-    <ButtonBase onClick={() => setSelectedName(r.name)} aria-label={`${label}: ${r.name}, ${r.avg.toFixed(1)} °F. Open details`}
+    <ButtonBase onClick={(e) => open(r.name, e)} aria-label={`${label}: ${r.name}, ${r.avg.toFixed(1)} °F. Open details`}
       sx={{ width: '100%', minHeight: 60, px: 1.5, mx: -1.5, boxSizing: 'content-box', display: 'flex', alignItems: 'center', gap: 1.5, textAlign: 'left', borderRadius: RADIUS.control,
-        maxWidth: '100%', transition: `background-color ${MOTION.fast} ${MOTION.ease}`,
-        '&:hover': { bgcolor: PALETTE.hover }, '&.Mui-focusVisible': { outline: `2px solid ${PALETTE.plaster}` } }}>
+        maxWidth: '100%', ...touchable(PALETTE.hover), '&.Mui-focusVisible': { outline: `2px solid ${PALETTE.plaster}`, bgcolor: PALETTE.hover } }}>
       <Icon aria-hidden="true" sx={{ fontSize: 22, color }} />
       <Box component="span" sx={{ flex: 1, minWidth: 0 }}>
         <Box component="span" sx={{ display: 'block', fontSize: 13, color: PALETTE.mute }}>{label}</Box>
@@ -206,11 +213,6 @@ const RoomMap = ({ sensors, latest, historical, historyReady = true, defaults, o
       <Box sx={{ ...PAGE, pt: { xs: 3, md: 5 }, pb: { xs: 2.5, md: 5 },
         display: 'grid', gridTemplateColumns: wide ? HOME_SPLIT : 'minmax(0, 1fr)', gap: wide ? SPACE.xl : SPACE.lg, alignItems: 'start' }}>
 
-        {wide && sheet ? (
-          <Box component="aside" aria-label="Room details" sx={{ bgcolor: PALETTE.wall, borderRadius: RADIUS.panel, border: `1px solid ${PALETTE.line}`, minWidth: 0 }}>
-            {sheet}
-          </Box>
-        ) : (
           <Box sx={{ minWidth: 0, display: 'grid', gridTemplateColumns: wide ? 'minmax(0, 1fr)' : { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' }, columnGap: SPACE.xl, alignItems: 'end' }}>
             <Box>
               <Typography component="h1" sx={{ ...TYPE.headline, fontSize: { xs: 36, md: 44 }, ...enter(0) }}>{summary.text}</Typography>
@@ -238,7 +240,6 @@ const RoomMap = ({ sensors, latest, historical, historyReady = true, defaults, o
               </Box>
             )}
           </Box>
-        )}
 
         <Box sx={{ minWidth: 0, ...enter(2) }}>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, mb: 1.5 }}>
@@ -268,13 +269,14 @@ const RoomMap = ({ sensors, latest, historical, historyReady = true, defaults, o
                   const r = rooms.find((x) => x.name === box.name);
                   const word = TONE_WORD[r?.tone || 'none'];
                   return (
-                    <ButtonBase key={box.name} onClick={() => setSelectedName(box.name)}
+                    <ButtonBase key={box.name} onClick={(e) => open(box.name, e)}
                       aria-label={`${box.name}: ${r?.avg == null ? 'no reading' : `${r.avg.toFixed(1)} °F`}, ${word}. Open details`}
                       sx={{ position: 'absolute', left: `${box.left * 100}%`, top: `${box.top * 100}%`,
                         width: `${box.width * 100}%`, height: `${box.height * 100}%`, boxSizing: 'border-box',
                         p: { xs: '8px 9px', md: '10px 14px' }, display: 'flex', flexDirection: 'column', alignItems: 'flex-start',
                         justifyContent: 'space-between', textAlign: 'left', minHeight: 44, overflow: 'hidden',
-                        '&.Mui-focusVisible': { outline: `2px solid ${PALETTE.plaster}`, outlineOffset: -4 },
+                        borderRadius: '10px', ...touchable('rgba(239, 232, 218, 0.1)', 'inset 0 0 0 2px rgba(239, 232, 218, 0.55)'),
+                        '&.Mui-focusVisible': { outline: `2px solid ${PALETTE.plaster}`, outlineOffset: -4, bgcolor: 'rgba(239, 232, 218, 0.1)' },
                         ...enter(3 + i), ...(fresh ? breathe(r?.tone, r?.strength) : {}) }}>
                       <Typography component="span" sx={{ fontSize: { xs: 12, sm: 13.5, md: 15 }, fontWeight: 600, lineHeight: 1.2, color: PALETTE.plaster, overflowWrap: 'anywhere', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', flexShrink: 0 }}>
                         {labels[box.name]}
@@ -289,11 +291,12 @@ const RoomMap = ({ sensors, latest, historical, historyReady = true, defaults, o
                   );
                 })}
                 {geometry.pool && pool && (
-                  <ButtonBase onClick={() => setSelectedName(pool.name)}
+                  <ButtonBase onClick={(e) => open(pool.name, e)}
                     aria-label={`${pool.name}: ${pool.avg == null ? 'no reading' : `${pool.avg.toFixed(1)} °F`}, ${TONE_WORD[pool.tone]}. Open details`}
                     sx={{ position: 'absolute', left: `${geometry.pool.left * 100}%`, top: `${geometry.pool.top * 100}%`,
                       width: `${geometry.pool.width * 100}%`, height: `${geometry.pool.height * 100}%`,
                       alignItems: 'flex-end', justifyContent: 'flex-start', p: 0, borderRadius: '14px', minHeight: 44,
+                      ...touchable('rgba(239, 232, 218, 0.1)', 'inset 0 0 0 2px rgba(239, 232, 218, 0.55)'),
                       '&.Mui-focusVisible': { outline: `2px solid ${PALETTE.plaster}`, outlineOffset: 2 },
                       ...(fresh ? breathe(pool.tone, pool.strength) : {}) }}>
                     <Box sx={{ position: 'absolute', left: 8, right: 8, top: '28%', bottom: 8, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', textAlign: 'left' }}>
@@ -320,9 +323,9 @@ const RoomMap = ({ sensors, latest, historical, historyReady = true, defaults, o
                 const Icon = TONE_ICON[r.tone];
                 return (
                   <Box component="li" key={r.name} sx={enter(order.indexOf(r))}>
-                    <ButtonBase onClick={() => setSelectedName(r.name)} aria-label={`${r.name}, ${r.avg == null ? 'no reading' : `${r.avg.toFixed(1)} °F`}, ${TONE_WORD[r.tone]}`}
+                    <ButtonBase onClick={(e) => open(r.name, e)} aria-label={`${r.name}, ${r.avg == null ? 'no reading' : `${r.avg.toFixed(1)} °F`}, ${TONE_WORD[r.tone]}`}
                       sx={{ width: '100%', textAlign: 'left', display: 'block', px: 1.5, py: 1.25, minHeight: 56, borderRadius: '12px',
-                        '&:hover': { bgcolor: 'rgba(239, 232, 218, 0.06)' }, '&.Mui-focusVisible': { outline: `2px solid ${PALETTE.plaster}` } }}>
+                        ...touchable(PALETTE.hover), '&.Mui-focusVisible': { outline: `2px solid ${PALETTE.plaster}`, bgcolor: PALETTE.hover } }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <Box sx={{ flex: 1, minWidth: 0 }}>
                           <Typography sx={{ fontSize: 15, fontWeight: 600, color: PALETTE.plaster, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</Typography>
@@ -347,12 +350,9 @@ const RoomMap = ({ sensors, latest, historical, historyReady = true, defaults, o
         </Box>
       </Box>
 
-      {!wide && (
-        <Drawer anchor="bottom" open={!!selected} onClose={() => setSelectedName(null)}
-          slotProps={{ paper: { sx: { bgcolor: PALETTE.wall, backgroundImage: 'none', color: PALETTE.plaster, maxHeight: '88dvh', borderTopLeftRadius: 20, borderTopRightRadius: 20 } } }}>
-          {sheet}
-        </Drawer>
-      )}
+      <DetailDialog open={!!selected} onClose={() => setSelectedName(null)} originRef={originRef}>
+        {sheet}
+      </DetailDialog>
     </Box>
   );
 };

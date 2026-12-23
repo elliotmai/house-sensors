@@ -1,0 +1,61 @@
+{
+  "name": "Tapping a sensor or room opens its closer view, and it closes again",
+  "steps": [
+    {
+      "do": "open",
+      "path": "/"
+    },
+    {
+      "do": "press",
+      "name": "Got it"
+    },
+    {
+      "do": "press",
+      "name": "Laundry Room: 54.7 °F, Too cold. Open details"
+    },
+    {
+      "do": "see",
+      "text": "In range"
+    },
+    {
+      "do": "see",
+      "text": "Open in Trends"
+    },
+    {
+      "do": "press",
+      "name": "Next sensor"
+    },
+    {
+      "do": "see",
+      "text": "2 of 6"
+    },
+    {
+      "do": "press",
+      "name": "Close details"
+    },
+    {
+      "do": "gone",
+      "text": "Open in Trends"
+    },
+    {
+      "do": "press",
+      "name": "Coldest: Main Bathroom - under right sink, 52.2 °F. Open details"
+    },
+    {
+      "do": "see",
+      "text": "Open in Trends"
+    },
+    {
+      "do": "press",
+      "name": "Close details"
+    },
+    {
+      "do": "gone",
+      "text": "Open in Trends"
+    },
+    {
+      "do": "see",
+      "text": "House average"
+    }
+  ]
+}

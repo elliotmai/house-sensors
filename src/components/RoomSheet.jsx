@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Box, Button, ButtonBase, IconButton, Typography } from '@mui/material';
 import Add from '@mui/icons-material/Add';
 import ChevronLeft from '@mui/icons-material/ChevronLeft';
@@ -8,49 +8,29 @@ import Remove from '@mui/icons-material/Remove';
 import ShowChart from '@mui/icons-material/ShowChart';
 import Undo from '@mui/icons-material/Undo';
 import { updateSensorConfig } from '../services/api';
-import { isValidRange, resolveComfort, describeComfort, timeInComfort, comfortState } from '../config/comfort';
-import { roomSeries } from '../config/house';
+import { isValidRange, resolveComfort, describeComfort, comfortState } from '../config/comfort';
+import { splitPlace, trendOf } from '../config/house';
+import HistoryChart from './HistoryChart';
+import { Glide } from './motion.jsx';
+import { enter } from './motion.js';
 import { PALETTE } from './houseCanvas';
-import { TYPE } from '../config/theme.js';
+import { MOTION, TYPE } from '../config/theme.js';
 
 /**
- * Detail for one room (or the pool): the last 24 hours with its comfort band,
- * the range it is held to (set here, per room), and Previous / Next to step
- * through the rest. Shown in a bottom sheet on phones, a side panel on laptops.
+ * The closer view of one sensor or room (or the pool): its reading, where it is,
+ * its recorded history, the comfort range it is held to (set here), and
+ * Previous / Next to step through the rest. Shown inside DetailDialog.
  */
 
 const fmtTime = (unix) => (unix
   ? new Date(unix * 1000).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
   : '');
 
-const DAY = 86400;
-
-/** The last 24 hours as a line, with the comfort band shaded behind it. */
-const Sparkline = ({ series, min, max, since, until, name, ready }) => {
-  const W = 300;
-  const H = 96;
-  const pad = 6;
-  if (!series.length) {
-    return (
-      <Typography sx={{ fontSize: 14, color: PALETTE.mute, py: 2 }}>{ready ? 'No readings in the last 24 hours.' : 'Loading the last 24 hours…'}</Typography>
-    );
-  }
-  const vs = series.map((p) => p.v);
-  const lo = Math.min(...vs, min) - 2;
-  const hi = Math.max(...vs, max) + 2;
-  const x = (t) => ((t - since) / (until - since)) * W;
-  const y = (v) => H - pad - ((v - lo) / (hi - lo)) * (H - pad * 2);
-  const d = series.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)} ${y(p.v).toFixed(1)}`).join(' ');
-  const inRange = Math.round(timeInComfort(vs, { min, max }) * 100);
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${name}, last 24 hours: ${Math.min(...vs).toFixed(0)} to ${Math.max(...vs).toFixed(0)} °F. ${inRange}% of readings in range.`}
-      preserveAspectRatio="none" style={{ width: '100%', height: H, display: 'block' }}>
-      <rect x="0" y={y(max)} width={W} height={Math.max(0, y(min) - y(max))} fill={PALETTE.frost} opacity="0.18" />
-      <line x1="0" x2={W} y1={y(max)} y2={y(max)} stroke={PALETTE.frost} strokeOpacity="0.6" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
-      <line x1="0" x2={W} y1={y(min)} y2={y(min)} stroke={PALETTE.frost} strokeOpacity="0.6" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
-      <path d={d} fill="none" stroke={PALETTE.plaster} strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
+const PRESS = {
+  transition: `transform ${MOTION.fast} ${MOTION.ease}, background-color ${MOTION.fast} ${MOTION.ease}`,
+  '&:hover': { bgcolor: PALETTE.hover },
+  '&:active': { transform: 'scale(0.95)' },
+  '&.Mui-focusVisible': { outline: `2px solid ${PALETTE.plaster}`, outlineOffset: 2 },
 };
 
 const Stepper = ({ label, value, onChange, disabled }) => (
@@ -70,7 +50,7 @@ const Stepper = ({ label, value, onChange, disabled }) => (
   </Box>
 );
 
-const RoomSheet = ({ item, position, historical, historyReady = true, nowSec, defaults, onOpenChart, onRefresh, onPrev, onNext, onClose }) => {
+const RoomSheet = ({ item, position, historical, historyReady = true, nowSec, defaults, onOpenChart, onRefresh, onPrev, onNext, onClose, noun = 'room', replayAt = null }) => {
   const { name, members, isPool } = item;
   const cfgFirst = members[0].cfg;
   const resolved = resolveComfort(cfgFirst, defaults);
@@ -88,14 +68,15 @@ const RoomSheet = ({ item, position, historical, historyReady = true, nowSec, de
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [name, resolved.min, resolved.max]);
 
-  const series = useMemo(
-    () => roomSeries(historical, members, nowSec - DAY, nowSec),
-    [historical, members, nowSec],
-  );
   const valid = isValidRange(draft.min, draft.max);
   const dirty = draft.min !== resolved.min || draft.max !== resolved.max;
   const state = item.tone === 'none' ? 'unknown' : comfortState(avg, resolved);
-  const lastSeen = cfgFirst.lastSeen;
+  const lastSeen = Math.max(0, ...members.map((m) => m.cfg.lastSeen || 0)) || null;
+  // Where it is, or which sensors make up the room, when that says more than the title does.
+  const places = [...new Set(members.map((m) => (noun === 'sensor' ? m.cfg.location : m.cfg.displayName) || '').filter((t) => t && t.toLowerCase() !== name.toLowerCase()))];
+  const spot = noun === 'sensor' && places[0] ? splitPlace(places[0]).spot : null;
+  const about = places.length ? `${noun === 'sensor' ? 'Location' : places.length > 1 ? 'Sensors' : 'Sensor'}: ${spot ? places[0].replace(/\s+[-–—]\s+/, ', ') : places.join(', ')}` : null;
+  const trend = avg == null || replayAt || members.length !== 1 ? null : trendOf(historical, members[0].key, nowSec);
 
   const save = async () => {
     if (!valid) return;
@@ -125,23 +106,24 @@ const RoomSheet = ({ item, position, historical, historyReady = true, nowSec, de
   const words = { low: 'Too cold', high: 'Too warm', ok: 'Inside range', unknown: 'No reading' };
 
   return (
-    <Box component="section" aria-labelledby="room-sheet-title" sx={{ p: 2.5, display: 'flex', flexDirection: 'column', gap: 2, boxSizing: 'border-box', maxWidth: '100%', overflowX: 'hidden' }}>
-      <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+    <Box component="section" aria-labelledby="room-sheet-title" sx={{ p: 2.5, pt: 0, display: 'flex', flexDirection: 'column', gap: 2, boxSizing: 'border-box', maxWidth: '100%' }}>
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, position: 'sticky', top: 0, zIndex: 2, bgcolor: PALETTE.wall, pt: 2.5, pb: 1 }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography id="room-sheet-title" component="h2" sx={{ ...TYPE.headline, fontSize: 24, color: PALETTE.plaster, overflowWrap: 'anywhere' }}>
             {name}
           </Typography>
           <Typography sx={{ fontSize: 12, color: PALETTE.mute }}>{position.index} of {position.total}</Typography>
         </Box>
-        <IconButton aria-label="Close room details" onClick={onClose} sx={{ width: 44, height: 44, color: PALETTE.plaster, border: '1px solid rgba(239, 232, 218, 0.2)', borderRadius: '12px' }}>
+        <IconButton aria-label="Close details" onClick={onClose} sx={{ width: 44, height: 44, color: PALETTE.plaster, border: '1px solid rgba(239, 232, 218, 0.2)', borderRadius: '12px', ...PRESS }}>
           <Close />
         </IconButton>
       </Box>
 
-      <Box>
+      {/* Keyed by name, so stepping to another one plays its arrival and keeps the buttons in place. */}
+      <Box key={`now-${name}`} sx={enter(2)}>
         <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1.5, flexWrap: 'wrap' }}>
-          <Typography component="span" sx={{ ...TYPE.number, fontSize: 52, color: PALETTE.plaster, fontVariantNumeric: 'tabular-nums' }}>
-            {avg == null ? '--' : avg.toFixed(1)}
+          <Typography component="span" sx={{ ...TYPE.number, fontSize: 64, color: PALETTE.plaster }}>
+            <Glide value={avg} />
             {avg != null && <Box component="span" sx={{ fontSize: 22, ml: 0.5 }}>°F</Box>}
           </Typography>
           <Typography component="span" sx={{ fontSize: 15, fontWeight: 600, color: state === 'high' ? PALETTE.ember : state === 'low' ? PALETTE.frost : PALETTE.plaster }}>
@@ -149,15 +131,14 @@ const RoomSheet = ({ item, position, historical, historyReady = true, nowSec, de
           </Typography>
         </Box>
         <Typography sx={{ fontSize: 14, color: PALETTE.mute, mt: 0.5 }}>
-          {avg == null ? `No signal.${lastSeen ? ` Last read ${fmtTime(lastSeen)}.` : ''}` : `Reporting.${lastSeen ? ` Last read ${fmtTime(lastSeen)}.` : ''}`}
+          {replayAt ? `Replaying ${replayAt}.` : `${avg == null ? 'No signal.' : 'Reporting.'}${lastSeen ? ` Last read ${fmtTime(lastSeen)}.` : ''}`}
+          {trend ? ` ${trend[0].toUpperCase()}${trend.slice(1)} over the last hour.` : ''}
         </Typography>
+        {about && <Typography sx={{ fontSize: 14, color: PALETTE.mute, overflowWrap: 'anywhere' }}>{about}</Typography>}
       </Box>
 
-      <Box>
-        <Sparkline series={series} min={resolved.min} max={resolved.max} since={nowSec - DAY} until={nowSec} name={name} ready={historyReady} />
-        <Typography sx={{ fontSize: 12.5, color: PALETTE.mute, mt: 1, maxWidth: '65ch', lineHeight: 1.5 }}>
-          Last 24 hours. The shaded band is this room’s comfort range.
-        </Typography>
+      <Box key={`history-${name}`} sx={enter(4)}>
+        <HistoryChart historical={historical} members={members} min={resolved.min} max={resolved.max} nowSec={nowSec} name={name} ready={historyReady} />
       </Box>
 
       <Box sx={{ borderTop: '1px solid rgba(239, 232, 218, 0.14)', pt: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
@@ -193,12 +174,12 @@ const RoomSheet = ({ item, position, historical, historyReady = true, nowSec, de
         </Button>
       </Box>
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
-        <ButtonBase onClick={onPrev} aria-label="Previous room"
-          sx={{ minHeight: 44, borderRadius: '12px', border: '1px solid rgba(239, 232, 218, 0.2)', color: PALETTE.plaster, gap: 0.5, fontSize: 14 }}>
+        <ButtonBase onClick={onPrev} aria-label={`Previous ${noun}`}
+          sx={{ minHeight: 44, borderRadius: '12px', border: '1px solid rgba(239, 232, 218, 0.2)', color: PALETTE.plaster, gap: 0.5, fontSize: 14, ...PRESS }}>
           <ChevronLeft aria-hidden="true" /> Previous
         </ButtonBase>
-        <ButtonBase onClick={onNext} aria-label="Next room"
-          sx={{ minHeight: 44, borderRadius: '12px', border: '1px solid rgba(239, 232, 218, 0.2)', color: PALETTE.plaster, gap: 0.5, fontSize: 14 }}>
+        <ButtonBase onClick={onNext} aria-label={`Next ${noun}`}
+          sx={{ minHeight: 44, borderRadius: '12px', border: '1px solid rgba(239, 232, 218, 0.2)', color: PALETTE.plaster, gap: 0.5, fontSize: 14, ...PRESS }}>
           Next <ChevronRight aria-hidden="true" />
         </ButtonBase>
       </Box>

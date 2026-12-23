@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Box, Button, Typography } from '@mui/material';
 import SensorsOff from '@mui/icons-material/SensorsOff';
 import ShowChart from '@mui/icons-material/ShowChart';
@@ -6,10 +6,12 @@ import { getSensorConfig, getEnabledSensors, isSensorEnabled } from '../config/s
 import ExportButton from './ExportButton';
 import RoomMap from './RoomMap';
 import SensorCard from './SensorCard';
+import DetailDialog from './DetailDialog';
+import RoomSheet from './RoomSheet';
 import StateMessage from './StateMessage';
 import { resolveComfort } from '../config/comfort';
 import { round1 } from '../services/exportData';
-import { roomSeries } from '../config/house';
+import { isPoolSensor, roomSeries, toneOf } from '../config/house';
 import DayLine from './DayLine';
 import { Glide } from './motion.jsx';
 import { enter, useEntering } from './motion.js';
@@ -82,6 +84,8 @@ const Overview = ({ latest, comfortDefaults, historical = [], historyReady = tru
   const SENSOR_CONFIG = getSensorConfig();
   const [draggedIndex, setDraggedIndex] = useState(null);
   const [sensorOrder, setSensorOrder] = useState([]);
+  const [openKey, setOpenKey] = useState(null); // the sensor in the closer view
+  const originRef = useRef(null);
   const [touchState, setTouchState] = useState({
     isDragging: false,
     startIndex: null,
@@ -263,6 +267,33 @@ const Overview = ({ latest, comfortDefaults, historical = [], historyReady = tru
   // Judged from the config, not the saved order, which catches up a moment later.
   const nothingToShow = aliveSensors.length === 0;
 
+  const openIndex = orderedSensors.findIndex(([name]) => name === openKey);
+  const stepSensor = (dir) => {
+    originRef.current = null;
+    setOpenKey(orderedSensors[(openIndex + dir + orderedSensors.length) % orderedSensors.length][0]);
+  };
+  let sheet = null;
+  if (openIndex >= 0) {
+    const [key, cfg] = orderedSensors[openIndex];
+    const value = Number.isFinite(latest?.[key]) ? latest[key] : null;
+    sheet = (
+      <RoomSheet
+        noun="sensor"
+        item={{ name: cfg.displayName || key, members: [{ key, cfg }], isPool: isPoolSensor(cfg), avg: value, tone: toneOf(value, resolveComfort(cfg, comfortDefaults)).tone }}
+        position={{ index: openIndex + 1, total: orderedSensors.length }}
+        historical={historical}
+        historyReady={historyReady}
+        nowSec={nowSec}
+        defaults={comfortDefaults}
+        onOpenChart={onOpenChart}
+        onRefresh={onRefresh}
+        onPrev={() => stepSensor(-1)}
+        onNext={() => stepSensor(1)}
+        onClose={() => setOpenKey(null)}
+      />
+    );
+  }
+
   return (
     <>
       {nothingToShow ? (
@@ -297,7 +328,7 @@ const Overview = ({ latest, comfortDefaults, historical = [], historyReady = tru
                   Temperature sensors
                 </Typography>
                 <Typography sx={{ mt: 0.5, fontSize: 14, lineHeight: 1.45, color: C.mute }}>
-                  {reporting} of {orderedSensors.length} reporting. Tap a card for its chart, or drag its grip to rearrange.
+                  {reporting} of {orderedSensors.length} reporting. Tap a card for a closer look, or drag its grip to rearrange.
                 </Typography>
               </Box>
               <ExportButton
@@ -321,7 +352,7 @@ const Overview = ({ latest, comfortDefaults, historical = [], historyReady = tru
                     historical={historical}
                     historyReady={historyReady}
                     nowSec={nowSec}
-                    onOpen={() => onOpenChart(sensorName)}
+                    onOpen={(e) => { originRef.current = e.currentTarget.getBoundingClientRect(); setOpenKey(sensorName); }}
                     isDragging={draggedIndex === index}
                     dragProps={{
                       onDragStart: handleDragStart(index),
@@ -344,6 +375,10 @@ const Overview = ({ latest, comfortDefaults, historical = [], historyReady = tru
 
         {weatherData && <Outside weather={weatherData} historical={historical} historyReady={historyReady} nowSec={nowSec} onOpen={() => onOpenChart('outdoor_temp')} />}
       </Box>
+
+      <DetailDialog open={!!sheet} onClose={() => setOpenKey(null)} originRef={originRef}>
+        {sheet}
+      </DetailDialog>
     </>
   );
 };

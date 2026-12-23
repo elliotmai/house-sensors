@@ -12,6 +12,14 @@
  */
 export const WHATS_NEW = [
   {
+    version: '2026.12.23.3',
+    date: 'December 2026',
+    items: [
+      '👆 Tap any sensor or room and it grows into a closer view, with its recent history, lows and highs, and comfort range. Close it with the button, a tap outside, or the Escape key.',
+      '📈 Point or drag along the history line to read any moment. Sensor cards now open this view, and “Open in Trends” inside it shows the full chart.',
+    ],
+  },
+  {
     version: '2026.12.23.2',
     date: 'December 2026',
     items: [
