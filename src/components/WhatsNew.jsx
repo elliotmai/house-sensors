@@ -8,7 +8,7 @@ import {
   Box,
 } from '@mui/material';
 import { WHATS_NEW } from '../config/whatsNew';
-import { C } from '../config/theme.js';
+import { C, TYPE } from '../config/theme.js';
 
 const STORAGE_KEY = 'pool-heater-monitor.whatsNewSeen';
 
@@ -91,19 +91,14 @@ function WhatsNew() {
       onClose={dismiss}
       maxWidth="xs"
       fullWidth
-      PaperProps={{
-        sx: {
-          borderRadius: '20px',
-          m: 2,
-        },
-      }}
+      PaperProps={{ sx: { m: 2 } }}
     >
       <DialogContent sx={{ pt: 3, pb: 1 }}>
         <Box sx={{ textAlign: 'center', mb: 2 }}>
           <Box sx={{ fontSize: '32px', lineHeight: 1 }}>🏠</Box>
           <Typography
             variant="h6"
-            sx={{ mt: 1, fontWeight: 600, letterSpacing: '-0.4px' }}
+            sx={{ ...TYPE.title, fontSize: 20, mt: 1 }}
           >
             What's new
           </Typography>
@@ -140,10 +135,9 @@ function WhatsNew() {
                     sx={{
                       borderRadius: '12px',
                       bgcolor: C.page,
-                      border: '0.5px solid rgba(0, 0, 0, 0.08)',
-                      p: 1.5,
-                      fontSize: '13px',
-                      lineHeight: 1.4,
+                                            p: 1.5,
+                      fontSize: 14,
+                      lineHeight: 1.5,
                     }}
                   >
                     {item}
@@ -161,7 +155,7 @@ function WhatsNew() {
           variant="contained"
           fullWidth
           disableElevation
-          sx={{ borderRadius: '12px', textTransform: 'none', fontWeight: 600, py: 1 }}
+          sx={{ minHeight: 48 }}
         >
           Got it
         </Button>

@@ -1,0 +1,38 @@
+{
+  "name": "Logs can be filtered and searched",
+  "steps": [
+    {
+      "do": "open",
+      "path": "/"
+    },
+    {
+      "do": "press",
+      "name": "Got it"
+    },
+    {
+      "do": "press",
+      "name": "Logs"
+    },
+    {
+      "do": "see",
+      "text": "Showing"
+    },
+    {
+      "do": "press",
+      "name": "Error"
+    },
+    {
+      "do": "press",
+      "name": "All time"
+    },
+    {
+      "do": "type",
+      "field": "Search logs",
+      "text": "zzzz"
+    },
+    {
+      "do": "see",
+      "text": "No logs match your filters"
+    }
+  ]
+}

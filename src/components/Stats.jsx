@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Box, Card, CardContent, Typography, Divider, CircularProgress, Avatar } from '@mui/material';
+import { Box, Typography, Divider, Avatar, useMediaQuery } from '@mui/material';
 import ArrowUpward from '@mui/icons-material/ArrowUpward';
 import ArrowDownward from '@mui/icons-material/ArrowDownward';
 import DriveFileRenameOutline from '@mui/icons-material/DriveFileRenameOutline';
@@ -20,7 +20,10 @@ import { enabledSensorKeys, isSensorEnabled } from '../config/settingsUtils';
 import ExportButton from './ExportButton';
 import { round1 } from '../services/exportData';
 import { roomsFromSensors, timeInComfortByRoom, bestAndWorstDay } from '../config/house';
-import { C } from '../config/theme.js';
+import { Page, PageHeader, PageLoading, Panel } from './ui';
+import { Glide } from './motion.jsx';
+import { CHART } from './chartStyle';
+import { C, MOTION, RADIUS, TYPE } from '../config/theme.js';
 
 const STATS_COLUMNS = [
   { key: 'sensor', label: 'Sensor' },
@@ -83,18 +86,12 @@ const EVENT_META = {
   added: { label: 'Added', color: C.accent, icon: <AddCircleOutline sx={{ fontSize: 16 }} /> },
 };
 
-const SectionTitle = ({ children }) => (
-  <Typography variant="overline" sx={{ fontSize: '13px', fontWeight: 600, color: C.mute, letterSpacing: '0.5px', display: 'block', textAlign: 'center', mb: 1.5 }}>
-    {children}
-  </Typography>
-);
-
 const FunFact = ({ icon, label, value, sub, color }) => (
-  <Box sx={{ flex: '1 1 140px', minWidth: 130, bgcolor: C.page, border: '1px solid rgba(0,0,0,0.05)', borderRadius: 2, p: 1.5, textAlign: 'center' }}>
+  <Box sx={{ flex: '1 1 140px', minWidth: 0, bgcolor: C.page, borderRadius: RADIUS.card, p: 2 }}>
     <Box sx={{ color: color || C.mute, mb: 0.5 }}>{icon}</Box>
-    <Typography sx={{ fontSize: '18px', fontWeight: 700, color: C.ink, lineHeight: 1.1 }}>{value}</Typography>
-    <Typography sx={{ fontSize: '12px', fontWeight: 600, color: C.ink }}>{label}</Typography>
-    {sub && <Typography sx={{ fontSize: '12px', color: C.mute }}>{sub}</Typography>}
+    <Typography sx={{ ...TYPE.number, fontSize: 30, color: C.ink, mb: 0.75 }}>{value}</Typography>
+    <Typography sx={{ fontSize: 14, fontWeight: 600, color: C.ink }}>{label}</Typography>
+    {sub && <Typography sx={{ fontSize: 13, color: C.mute, overflowWrap: 'anywhere' }}>{sub}</Typography>}
   </Box>
 );
 
@@ -102,9 +99,9 @@ const PeriodRow = ({ label, stat }) => (
   <Box sx={{ display: 'flex', alignItems: 'center', py: 0.5 }}>
     <Typography sx={{ width: 42, fontSize: '12px', fontWeight: 600, color: C.mute }}>{label}</Typography>
     <Box sx={{ flex: 1, display: 'flex', justifyContent: 'space-around' }}>
-      <Typography sx={{ fontSize: '13px', color: C.accent }}>{stat ? f1(stat.min) : '—'}</Typography>
+      <Typography sx={{ fontSize: '13px', color: C.cool }}>{stat ? f1(stat.min) : '—'}</Typography>
       <Typography sx={{ fontSize: '13px', color: C.ink, fontWeight: 600 }}>{stat ? f1(stat.avg) : '—'}</Typography>
-      <Typography sx={{ fontSize: '13px', color: C.alert }}>{stat ? f1(stat.max) : '—'}</Typography>
+      <Typography sx={{ fontSize: '13px', color: C.warn }}>{stat ? f1(stat.max) : '—'}</Typography>
     </Box>
   </Box>
 );
@@ -118,14 +115,15 @@ const RelRow = ({ label, color, uptime, sub, emphasize, topBorder }) => (
       <Typography sx={{ flex: 1, fontSize: emphasize ? '14px' : '13px', fontWeight: emphasize ? 700 : 600, color: C.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</Typography>
       <Typography sx={{ fontSize: '13px', fontWeight: 700, color: relColor(uptime) }}>{Math.round(uptime * 100)}%</Typography>
     </Box>
-    <Box sx={{ height: 5, borderRadius: 3, bgcolor: '#eee', overflow: 'hidden' }}>
-      <Box sx={{ width: `${Math.min(100, Math.round(uptime * 100))}%`, height: '100%', bgcolor: relColor(uptime) }} />
+    <Box sx={{ height: 5, borderRadius: 3, bgcolor: C.page, overflow: 'hidden' }}>
+      <Box sx={{ width: `${Math.min(100, Math.round(uptime * 100))}%`, height: '100%', bgcolor: relColor(uptime), transition: `width ${MOTION.slow} ${MOTION.ease}` }} />
     </Box>
     {sub && <Typography sx={{ fontSize: '12px', color: C.mute, mt: 0.25 }}>{sub}</Typography>}
   </Box>
 );
 
 const Stats = ({ sensorConfig, latest, comfortDefaults }) => {
+  const still = useMediaQuery('(prefers-reduced-motion: reduce)', { noSsr: true });
   const [bundle, setBundle] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -387,45 +385,46 @@ const Stats = ({ sensorConfig, latest, comfortDefaults }) => {
   };
 
   if (loading) {
-    return <Box sx={{ display: 'flex', justifyContent: 'center', mt: 6 }}><CircularProgress size={28} /></Box>;
+    return <PageLoading title="Stats" />;
   }
 
   return (
-    <Box sx={{ p: { xs: 2, md: 4 }, maxWidth: { xs: '800px', md: '1100px' }, width: '100%', boxSizing: 'border-box', mx: 'auto' }}>
-      {/* Export the whole summary */}
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 0.5 }}>
-        <ExportButton
-          filename="house-weather-stats"
-          label="Export stats"
-          columns={STATS_COLUMNS}
-          rows={buildExportRows}
-          json={exportJson}
-          disabled={allSensorNames.length === 0}
-        />
-      </Box>
+    <Page>
+      <PageHeader
+        title="Stats"
+        actions={(
+          <ExportButton
+            filename="house-weather-stats"
+            label="Export stats"
+            columns={STATS_COLUMNS}
+            rows={buildExportRows}
+            json={exportJson}
+            disabled={allSensorNames.length === 0}
+            sx={{ fontSize: '14px' }}
+          />
+        )}
+      >
+        Highlights, comfort and records from your readings.
+      </PageHeader>
 
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: 2.5, alignItems: 'start' }}>
       {/* Highlights */}
       {fun && (
-        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
-          <CardContent>
-            <SectionTitle>Highlights</SectionTitle>
+        <Panel i={1} title="Highlights" sx={{ gridColumn: '1 / -1' }}>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, justifyContent: 'center' }}>
               <FunFact icon={<LocalFireDepartment />} color={C.alert} label="Hottest day" value={fun.hot ? f1(fun.hot.temp) : '—'} sub={fun.hot ? fmtDate(fun.hot.unix) : ''} />
               <FunFact icon={<AcUnit />} color={C.cool} label="Coldest day" value={fun.cold ? f1(fun.cold.temp) : '—'} sub={fun.cold ? fmtDate(fun.cold.unix) : ''} />
               <FunFact icon={<SwapVert />} color={C.warn} label="Biggest 24h swing" value={fun.swing ? `${fun.swing.range.toFixed(1)}°` : '—'} sub={fun.swing ? nameOf(fun.swing.name) : ''} />
               <FunFact icon={<Sensors />} color={C.accent} label="Devices seen" value={fun.devices} sub={`${fun.readings7d} readings / 7d`} />
             </Box>
-          </CardContent>
-        </Card>
+          </Panel>
       )}
 
       {/* Room comparison — right now, vs outside */}
       {rooms.length > 0 && (
-        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
-          <CardContent>
-            <SectionTitle>Rooms Right Now</SectionTitle>
+        <Panel i={2} title="Rooms right now">
             {outdoorNow != null && (
-              <Typography sx={{ fontSize: '12px', color: C.mute, textAlign: 'center', mb: 1 }}>
+              <Typography sx={{ fontSize: '12px', color: C.mute, mb: 1 }}>
                 Outside: <b>{f1(outdoorNow)}</b> · "vs out" is each room minus outside
               </Typography>
             )}
@@ -433,23 +432,20 @@ const Stats = ({ sensorConfig, latest, comfortDefaults }) => {
               <Box key={r.name} sx={{ display: 'flex', alignItems: 'center', py: 0.75, borderTop: i > 0 ? '1px solid rgba(0,0,0,0.05)' : 'none' }}>
                 <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: colorOf(r.name), mr: 1 }} />
                 <Typography sx={{ flex: 1, fontSize: '14px', fontWeight: 600, color: C.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nameOf(r.name)}</Typography>
-                <Typography sx={{ width: 70, textAlign: 'right', fontSize: '15px', fontWeight: 700, color: C.ink }}>{f1(r.current)}</Typography>
-                <Typography sx={{ width: 64, textAlign: 'right', fontSize: '12px', color: r.delta == null ? C.mute : r.delta >= 0 ? C.alert : C.accent }}>
+                <Typography sx={{ width: 70, textAlign: 'right', fontSize: '15px', fontWeight: 700, color: C.ink, fontVariantNumeric: 'tabular-nums' }}>{r.current == null ? '—' : <><Glide value={r.current} />°</>}</Typography>
+                <Typography sx={{ width: 64, textAlign: 'right', fontSize: '12px', color: r.delta == null ? C.mute : r.delta >= 0 ? C.warn : C.cool }}>
                   {r.delta == null ? '' : `${signed(r.delta)}`}
                 </Typography>
                 <Typography sx={{ width: 74, textAlign: 'right', fontSize: '12px', color: C.mute }}>{r.avg7 != null ? `7d ${f1(r.avg7)}` : ''}</Typography>
               </Box>
             ))}
-          </CardContent>
-        </Card>
+          </Panel>
       )}
 
       {/* Time in comfort, per room, and the best and worst day */}
       {comfortStats && comfortStats.rooms.length > 0 && (
-        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
-          <CardContent>
-            <SectionTitle>Time in Comfort (7d)</SectionTitle>
-            <Typography sx={{ fontSize: '12px', color: C.mute, textAlign: 'center', mb: 1 }}>
+        <Panel i={2} title="Time in comfort, last 7 days">
+            <Typography sx={{ fontSize: '12px', color: C.mute, mb: 1 }}>
               Share of readings inside each room's own comfort range.
             </Typography>
             {comfortStats.rooms.map((r, i) => (
@@ -461,8 +457,8 @@ const Stats = ({ sensorConfig, latest, comfortDefaults }) => {
                   </Typography>
                 </Box>
                 <Box role="img" aria-label={r.share == null ? `${r.name}: no readings` : `${r.name}: ${Math.round(r.share * 100)} percent of readings in range`}
-                  sx={{ height: 6, borderRadius: 3, bgcolor: '#eee', overflow: 'hidden' }}>
-                  <Box sx={{ width: `${r.share == null ? 0 : Math.round(r.share * 100)}%`, height: '100%', bgcolor: C.cool }} />
+                  sx={{ height: 6, borderRadius: 3, bgcolor: C.page, overflow: 'hidden' }}>
+                  <Box sx={{ width: `${r.share == null ? 0 : Math.round(r.share * 100)}%`, height: '100%', bgcolor: C.accent, transition: `width ${MOTION.slow} ${MOTION.ease}` }} />
                 </Box>
                 {r.share != null && <Typography sx={{ fontSize: '12px', color: C.mute, mt: 0.25 }}>{r.samples} readings</Typography>}
               </Box>
@@ -473,41 +469,35 @@ const Stats = ({ sensorConfig, latest, comfortDefaults }) => {
                 <FunFact icon={<SwapVert />} color={C.warn} label="Worst day" value={`${Math.round(comfortStats.extremes.worst.share * 100)}%`} sub={`in range · ${fmtDate(comfortStats.extremes.worst.unix)}`} />
               </Box>
             )}
-          </CardContent>
-        </Card>
+          </Panel>
       )}
 
       {/* Average temperature by hour of day */}
       {primary.length > 0 && hourOfDay.some(p => primary.some(n => p[n] != null)) && (
-        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
-          <CardContent>
-            <SectionTitle>Average by Hour of Day (30d)</SectionTitle>
+        <Panel i={2} title="Average by hour of day, last 30 days" sx={{ gridColumn: '1 / -1' }}>
             <Box sx={{ height: 260 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={hourOfDay} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,0,0,0.05)" />
-                  <XAxis dataKey="hour" tickFormatter={hourLabel} interval={2} tick={{ fontSize: 12 }} />
-                  <YAxis tick={{ fontSize: 12 }} width={40} domain={['auto', 'auto']} label={{ value: '°F', angle: -90, position: 'insideLeft', style: { fontSize: 12 } }} />
+                    <CartesianGrid {...CHART.grid} />
+                  <XAxis dataKey="hour" tickFormatter={hourLabel} {...CHART.axis} minTickGap={16} />
+                  <YAxis {...CHART.axis} width={40} domain={['auto', 'auto']} tickFormatter={(v) => `${Math.round(v)}°`} />
                   <Tooltip
-                    contentStyle={{ backgroundColor: 'rgba(0,0,0,0.8)', border: 'none', borderRadius: '8px', fontSize: '12px', color: 'white' }}
+                    {...CHART.tooltip}
                     labelFormatter={(h) => `${hourLabel(h)}`}
                     formatter={(v, n) => [`${v.toFixed(1)}°F`, nameOf(n)]}
                   />
                   <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '8px' }} formatter={(n) => nameOf(n)} />
                   {primary.map(name => (
-                    <Line key={name} type="monotone" dataKey={name} stroke={colorOf(name)} strokeWidth={2} dot={false} connectNulls name={name} />
+                    <Line key={name} type="monotone" dataKey={name} stroke={colorOf(name)} strokeWidth={2.25} dot={false} connectNulls name={name} isAnimationActive={!still} animationDuration={600} />
                   ))}
                 </LineChart>
               </ResponsiveContainer>
             </Box>
-          </CardContent>
-        </Card>
+          </Panel>
       )}
 
       {/* Per-sensor stats over periods */}
-      <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
-        <CardContent>
-          <SectionTitle>Min · Avg · Max by Period</SectionTitle>
+      <Panel i={2} title="Low, average and high">
           {perSensor.length === 0 ? (
             <Typography variant="body2" sx={{ textAlign: 'center', color: C.mute, py: 2 }}>No sensor data yet.</Typography>
           ) : (
@@ -532,13 +522,10 @@ const Stats = ({ sensorConfig, latest, comfortDefaults }) => {
               </Box>
             ))
           )}
-        </CardContent>
-      </Card>
+        </Panel>
 
       {/* All-time records */}
-      <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
-        <CardContent>
-          <SectionTitle>All-Time Records</SectionTitle>
+      <Panel i={2} title="All-time records">
           {(() => {
             // Records are kept for every sensor ever rolled up, so a disabled
             // one still has an entry — filter it out rather than clearing it,
@@ -585,20 +572,17 @@ const Stats = ({ sensorConfig, latest, comfortDefaults }) => {
                 {outdoor && (
                   <Box>
                     {recs.length > 0 && <Divider sx={{ my: 1.5 }} />}
-                    <Rec label="Outdoor" color="gray" hi={outdoor.max} lo={outdoor.min} />
+                    <Rec label="Outdoor" color={C.mute} hi={outdoor.max} lo={outdoor.min} />
                   </Box>
                 )}
               </>
             );
           })()}
-        </CardContent>
-      </Card>
+        </Panel>
 
       {/* Reliability — Pi gateway + per-sensor */}
       {reliability.sensors.length > 0 && (
-        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
-          <CardContent>
-            <SectionTitle>Reliability (7d)</SectionTitle>
+        <Panel i={2} title="Reliability, last 7 days">
             {reliability.pi && (
               <RelRow
                 label="Pi Gateway"
@@ -614,17 +598,11 @@ const Stats = ({ sensorConfig, latest, comfortDefaults }) => {
               <RelRow key={r.name} label={nameOf(r.name)} color={colorOf(r.name)} uptime={r.uptime}
                 sub={`${r.present} readings · last ${fmtDateTime(r.lastTs)}`} topBorder={i > 0} />
             ))}
-          </CardContent>
-        </Card>
+          </Panel>
       )}
 
       {/* Sensor event timeline */}
-      <Card sx={{ boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
-        <CardContent>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5, mb: 1.5 }}>
-            <History sx={{ fontSize: 16, color: C.mute }} />
-            <Typography variant="overline" sx={{ fontSize: '13px', fontWeight: 600, color: C.mute, letterSpacing: '0.5px' }}>Sensor Timeline</Typography>
-          </Box>
+      <Panel i={3} title="Sensor timeline" sx={{ gridColumn: '1 / -1' }}>
           {events.length === 0 ? (
             <Typography variant="body2" sx={{ textAlign: 'center', color: C.mute, py: 2 }}>
               No events yet. Renaming, moving, enabling/disabling a sensor — or a sensor going offline — shows up here.
@@ -645,9 +623,9 @@ const Stats = ({ sensorConfig, latest, comfortDefaults }) => {
               );
             })
           )}
-        </CardContent>
-      </Card>
-    </Box>
+        </Panel>
+      </Box>
+    </Page>
   );
 };
 

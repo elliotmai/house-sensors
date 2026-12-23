@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Box, Button, Card, CardContent, MenuItem, Snackbar, TextField, Typography } from '@mui/material';
+import { Box, Button, Snackbar, TextField, Typography } from '@mui/material';
 import {
   fetchComfortDefaults, saveComfortDefaults, updateSensorConfig,
 } from '../services/api';
@@ -7,6 +7,7 @@ import {
   DEFAULT_COMFORT, parseComfortDefaults, resolveComfort, describeComfort,
   countInheriting, countOwnRange, isValidRange,
 } from '../config/comfort';
+import { Panel } from './ui';
 import { C } from '../config/theme.js';
 
 const GROUP_LABEL = { house: 'House rooms', pool: 'Pool' };
@@ -22,6 +23,7 @@ const ComfortRanges = ({ sensorConfig, canEdit, onRefresh }) => {
   const [undo, setUndo] = useState(null); // { previous, message } after a default change
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -29,6 +31,7 @@ const ComfortRanges = ({ sensorConfig, canEdit, onRefresh }) => {
       if (!live) return;
       const parsed = parseComfortDefaults(stored);
       setDefaults(parsed);
+      setLoaded(true);
       setDraft({ house: { min: String(parsed.house.min), max: String(parsed.house.max) }, pool: { min: String(parsed.pool.min), max: String(parsed.pool.max) } });
     });
     return () => { live = false; };
@@ -98,15 +101,8 @@ const ComfortRanges = ({ sensorConfig, canEdit, onRefresh }) => {
   };
 
   return (
-    <Card sx={{ boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)', mb: 2 }}>
-      <CardContent>
-        <Typography variant="h6" sx={{ fontSize: '17px', fontWeight: 600, color: C.ink, mb: 0.5 }}>
-          Comfort ranges
-        </Typography>
-        <Typography variant="body2" sx={{ color: C.mute, mb: 2, maxWidth: '65ch' }}>
-          A room is too cold below its range and too warm above it. Each sensor uses its group default unless you give it its own range.
-        </Typography>
-
+    <Panel i={2} title="Comfort ranges" sx={{ mb: 2.5 }}
+      note="A room is too cold below its range and too warm above it. Each sensor uses its group default unless you give it its own range.">
         {['house', 'pool'].map((group) => (
           <Box key={group} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, alignItems: 'center', mb: 2 }}>
             <Typography sx={{ fontWeight: 600, minWidth: 120 }}>{GROUP_LABEL[group]} default</Typography>
@@ -126,13 +122,13 @@ const ComfortRanges = ({ sensorConfig, canEdit, onRefresh }) => {
             />
             <Button
               variant="outlined" disabled={!canEdit || busy || !draftValid(group)}
-              aria-describedby={!draftValid(group) ? `comfort-help-${group}` : undefined}
+              aria-describedby={loaded && !draftValid(group) ? `comfort-help-${group}` : undefined}
               sx={{ minHeight: 44, minWidth: 44 }}
               onClick={() => saveGroup(group)}
             >
               Save default
             </Button>
-            {!draftValid(group) && (
+            {loaded && !draftValid(group) && (
               <Typography id={`comfort-help-${group}`} variant="caption" sx={{ color: C.mute }}>
                 Enter a min below max, between 32 and 120 °F.
               </Typography>
@@ -171,10 +167,12 @@ const ComfortRanges = ({ sensorConfig, canEdit, onRefresh }) => {
                     else saveSensorRange(id, cfg, v);
                   }}
                   sx={{ width: { xs: '100%', sm: 190 } }}
+                  SelectProps={{ native: true }}
+                  inputProps={{ 'aria-label': `Range for ${cfg.displayName || id}` }}
                 >
-                  <MenuItem value="house">Use house range</MenuItem>
-                  <MenuItem value="pool">Use pool range</MenuItem>
-                  <MenuItem value="custom">Custom range</MenuItem>
+                  <option value="house">Use house range</option>
+                  <option value="pool">Use pool range</option>
+                  <option value="custom">Custom range</option>
                 </TextField>
                 {(mode === 'custom' || sensorDraft[id]) && (
                   <>
@@ -198,8 +196,7 @@ const ComfortRanges = ({ sensorConfig, canEdit, onRefresh }) => {
         {message && (
           <Typography role="status" variant="body2" sx={{ mt: 1.5, color: C.ink }}>{message}</Typography>
         )}
-      </CardContent>
-    </Card>
+    </Panel>
   );
 };
 

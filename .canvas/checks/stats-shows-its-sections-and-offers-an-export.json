@@ -1,0 +1,37 @@
+{
+  "name": "Stats shows its sections and offers an export",
+  "steps": [
+    {
+      "do": "open",
+      "path": "/"
+    },
+    {
+      "do": "press",
+      "name": "Got it"
+    },
+    {
+      "do": "press",
+      "name": "Stats"
+    },
+    {
+      "do": "see",
+      "text": "Highlights"
+    },
+    {
+      "do": "see",
+      "text": "All-time records"
+    },
+    {
+      "do": "see",
+      "text": "Sensor timeline"
+    },
+    {
+      "do": "press",
+      "name": "Export stats"
+    },
+    {
+      "do": "see",
+      "text": "Spreadsheet"
+    }
+  ]
+}

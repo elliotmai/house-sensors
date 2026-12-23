@@ -4,6 +4,7 @@ import MapIcon from '@mui/icons-material/Map';
 import GridView from '@mui/icons-material/GridView';
 import Replay from '@mui/icons-material/Replay';
 import RoomSheet from './RoomSheet';
+import { Segmented } from './ui';
 import DetailDialog from './DetailDialog';
 import { Glide, LiveDot } from './motion.jsx';
 import { breathe, enter, touchable } from './motion.js';
@@ -12,7 +13,7 @@ import HouseCanvas from './HouseCanvas';
 import {
   roomsFromSensors, poolSensorsOf, averageOf, roomRange, toneOf, houseGeometry, snapshotAt, trendOf, houseSummary, shortNames,
 } from '../config/house';
-import { C, MOTION, RADIUS, SHADOW, TYPE, tileFor } from '../config/theme.js';
+import { C, RADIUS, SHADOW, TYPE, tileFor } from '../config/theme.js';
 
 /**
  * Home's one overview: a heading that says how the house is doing, then either
@@ -201,21 +202,8 @@ const RoomMap = ({ sensors, latest, historical, historyReady = true, defaults, o
           <Typography sx={{ mt: 0.5, fontSize: 14, lineHeight: 1.45, color: C.mute }}>{live && <LiveDot color={C.accent} />}{stamp} · {reporting}</Typography>
         </Box>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
-          <Box role="group" aria-label="House view" sx={{ display: 'inline-flex', flex: 'none', bgcolor: C.surface, boxShadow: SHADOW.rest, borderRadius: RADIUS.pill, p: '3px' }}>
-            {[
-              { key: 'cards', label: 'Cards', Icon: GridView },
-              { key: 'map', label: 'Map', Icon: MapIcon },
-            ].map(({ key, label, Icon }) => (
-              <ButtonBase key={key} onClick={() => showView(key)} aria-pressed={view === key}
-                sx={{ minHeight: 44, px: 1.75, gap: 0.75, borderRadius: RADIUS.pill, fontSize: 14, fontWeight: 600,
-                  bgcolor: view === key ? C.accent : 'transparent', color: view === key ? C.surface : C.inkSoft,
-                  transition: `background-color ${MOTION.fast} ${MOTION.ease}`,
-                  '&.Mui-focusVisible': { outline: `2px solid ${C.accent}`, outlineOffset: 2 } }}>
-                <Icon sx={{ fontSize: 18 }} aria-hidden="true" />
-                {label}
-              </ButtonBase>
-            ))}
-          </Box>
+          <Segmented label="House view" value={view} onChange={showView}
+            options={[{ key: 'cards', label: 'Cards', Icon: GridView }, { key: 'map', label: 'Map', Icon: MapIcon }]} />
           {actions}
         </Box>
       </Box>
