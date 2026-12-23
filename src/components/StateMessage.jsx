@@ -1,5 +1,7 @@
 import React from 'react';
-import { Box, Button, Typography } from '@mui/material';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Typography from '@mui/material/Typography';
 import { MOTION, NIGHT, RADIUS, TYPE } from '../config/theme.js';
 
 /** A whole-screen message (nothing to show, or can't connect) with the one thing to do about it. */

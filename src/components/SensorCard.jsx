@@ -1,5 +1,7 @@
 import React, { useMemo } from 'react';
-import { Box, ButtonBase, Typography } from '@mui/material';
+import Box from '@mui/material/Box';
+import ButtonBase from '@mui/material/ButtonBase';
+import Typography from '@mui/material/Typography';
 import AcUnit from '@mui/icons-material/AcUnit';
 import Whatshot from '@mui/icons-material/Whatshot';
 import CheckCircleOutline from '@mui/icons-material/CheckCircleOutline';

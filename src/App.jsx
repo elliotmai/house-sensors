@@ -1,16 +1,14 @@
 import React, { Suspense, lazy, useState, useEffect, useRef, useCallback } from 'react';
-import {
-  Box,
-  AppBar,
-  Toolbar,
-  Typography,
-  BottomNavigation,
-  BottomNavigationAction,
-  Alert,
-  Button,
-  ButtonBase,
-  useMediaQuery
-} from '@mui/material';
+import Box from '@mui/material/Box';
+import AppBar from '@mui/material/AppBar';
+import Toolbar from '@mui/material/Toolbar';
+import Typography from '@mui/material/Typography';
+import BottomNavigation from '@mui/material/BottomNavigation';
+import BottomNavigationAction from '@mui/material/BottomNavigationAction';
+import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
+import ButtonBase from '@mui/material/ButtonBase';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import Home from '@mui/icons-material/Home';
 import ShowChart from '@mui/icons-material/ShowChart';
 import Insights from '@mui/icons-material/Insights';
