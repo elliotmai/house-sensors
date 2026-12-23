@@ -16,6 +16,7 @@ const HouseCanvas = ({ scene }) => {
     const ctx = canvas.getContext('2d');
     const paint = () => {
       const box = canvas.getBoundingClientRect();
+      if (box.width < 40 || box.height < 40) return; // hidden, or not laid out yet
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.max(1, Math.round(box.width * dpr));
       canvas.height = Math.max(1, Math.round(box.height * dpr));

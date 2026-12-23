@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useRef, useCallback } from 'react';
 import {
   Box,
   AppBar,
@@ -17,10 +17,6 @@ import Insights from '@mui/icons-material/Insights';
 import ListAlt from '@mui/icons-material/ListAlt';
 import SettingsIcon from '@mui/icons-material/Settings';
 import Overview from './components/Overview';
-import Trends from './components/Trends';
-import Stats from './components/Stats';
-import Logs from './components/Logs';
-import Settings from './components/Settings';
 import LoadingScreen from './components/LoadingScreen';
 import StateMessage from './components/StateMessage';
 import WhatsNew from './components/WhatsNew';
@@ -32,6 +28,25 @@ import CloudOff from '@mui/icons-material/CloudOff';
 import logo from './house-weather-logo-minimal.svg';
 import './App.css';
 import { C, MOTION, NIGHT, RADIUS, TYPE } from './config/theme.js';
+
+// Home opens first and the other screens (with the big chart library) follow
+// right behind it, so the first readings don't wait for charts nobody asked for yet.
+const loadScreen = {
+  Trends: () => import('./components/Trends'),
+  Stats: () => import('./components/Stats'),
+  Logs: () => import('./components/Logs'),
+  Settings: () => import('./components/Settings'),
+};
+const Unavailable = () => (
+  <StateMessage role="alert" Icon={CloudOff} title="This screen didn’t load" action="Reload" onAction={() => window.location.reload()}>
+    Check that you’re online, then reload the app.
+  </StateMessage>
+);
+const screen = (load) => lazy(() => load().catch(() => ({ default: Unavailable })));
+const Trends = screen(loadScreen.Trends);
+const Stats = screen(loadScreen.Stats);
+const Logs = screen(loadScreen.Logs);
+const Settings = screen(loadScreen.Settings);
 
 /** "3 days" / "4 hours" / "25 minutes" — for how long sensors have been quiet. */
 // The five screens, in order (the tab index is the position here).
@@ -139,6 +154,11 @@ function App() {
     const interval = setInterval(() => refreshData(), CONFIG.REFRESH_INTERVAL);
     return () => clearInterval(interval);
   }, []);
+
+  // Fetch the other screens once Home has its readings, so switching to them is instant.
+  useEffect(() => {
+    if (connected) Object.values(loadScreen).forEach((load) => load().catch(() => {}));
+  }, [connected]);
 
   const retry = async () => {
     setRetrying(true);
@@ -359,7 +379,11 @@ function App() {
           <StateMessage role="alert" Icon={CloudOff} title="Can’t reach your sensors" action="Try again" onAction={retry}>
             Check that you’re online, then try again. We also keep trying every minute.
           </StateMessage>
-        ) : renderTabContent()}
+        ) : (
+          <Suspense key={currentTab} fallback={<Typography role="status" sx={{ p: 3, fontSize: 15, color: C.mute }}>Opening…</Typography>}>
+            {renderTabContent()}
+          </Suspense>
+        )}
 
         {/* Persistent footer link */}
         <Box
