@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Box, Card, CardContent, Typography, ToggleButtonGroup, ToggleButton, Chip, IconButton } from '@mui/material';
+import { Box, Button, ButtonBase, Typography, IconButton } from '@mui/material';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceArea } from 'recharts';
 import ArrowBack from '@mui/icons-material/ArrowBack';
 import ArrowForward from '@mui/icons-material/ArrowForward';
@@ -10,7 +10,9 @@ import ExportButton from './ExportButton';
 import { round1 } from '../services/exportData';
 import { comfortBands, hourOfDayAverages } from '../config/house';
 import { resolveComfort, comfortState, COMFORT_WORD } from '../config/comfort';
-import { C, inkOn } from '../config/theme.js';
+import { C, MOTION, RADIUS, TYPE } from '../config/theme.js';
+import { Page, PageTitle, Panel, Segmented, Empty, Loading, CHART, useStill } from './pieces.jsx';
+import ShowChart from '@mui/icons-material/ShowChart';
 
 // Each selectable window maps to (a) which tier/range App should fetch and
 // (b) an optional fixed sub-window (in hours) that we page through client-side.
@@ -34,7 +36,7 @@ const RANGE_NOTE = {
 };
 
 // Keys match comfortState: 'low' (too cold), 'ok', 'high' (too warm), 'unknown' (no reading).
-const HEAT = { low: C.cool, ok: '#d9d2c3', high: '#d4552b', unknown: 'transparent' };
+const HEAT = { low: C.cool, ok: '#D8DEDB', high: '#C2572E', unknown: 'transparent' };
 const hourLabelShort = (h) => (h === 0 ? '12a' : h < 12 ? `${h}a` : h === 12 ? '12p' : `${h - 12}p`);
 
 /** One sensor's 24 hours as coloured cells. Words in the label, so colour is not the only cue. */
@@ -47,8 +49,8 @@ const HeatStrip = ({ name, rows, sensorKey, range }) => {
     ? `${name} by hour: warmest around ${hourLabelShort(warmest.hour)}, coolest around ${hourLabelShort(coolest.hour)}.`
     : `${name}: no readings by hour.`;
   return (
-    <Box sx={{ mb: 1.5 }}>
-      <Typography sx={{ fontSize: '12px', fontWeight: 600, color: C.ink, mb: 0.5 }}>
+    <Box sx={{ mt: 2 }}>
+      <Typography sx={{ fontSize: '13px', fontWeight: 600, color: C.ink, mb: 0.5 }}>
         {name} <Box component="span" sx={{ fontWeight: 400, color: C.mute }}>· range {range.min}–{range.max}°F</Box>
       </Typography>
       <Box role="img" aria-label={summary} sx={{ display: 'grid', gridTemplateColumns: 'repeat(24, minmax(0, 1fr))', gap: '2px' }}>
@@ -56,7 +58,7 @@ const HeatStrip = ({ name, rows, sensorKey, range }) => {
           const st = h.avg == null ? 'unknown' : comfortState(h.avg, range);
           return (
             <Box key={h.hour} title={h.avg == null ? `${hourLabelShort(h.hour)}: no reading` : `${hourLabelShort(h.hour)}: ${h.avg.toFixed(1)}°F, ${COMFORT_WORD[st]}`}
-              sx={{ height: 22, borderRadius: '3px', bgcolor: HEAT[st],
+              sx={{ height: 26, borderRadius: '4px', bgcolor: HEAT[st], transition: `background-color ${MOTION.slow} ${MOTION.ease}`,
                 border: st === 'unknown' ? '1px dashed #c7c7cc' : 'none' }} />
           );
         })}
@@ -70,7 +72,8 @@ const HeatStrip = ({ name, rows, sensorKey, range }) => {
   );
 };
 
-const Trends = ({ latest, historical, comfortDefaults, onRangeChange, focus = null }) => {
+const Trends = ({ latest, historical, comfortDefaults, onRangeChange, focus = null, historyReady = true }) => {
+  const still = useStill();
   const [windowKey, setWindowKey] = useState('24h');
   const [offset, setOffset] = useState(0); // how many windows back from now
 
@@ -104,11 +107,9 @@ const Trends = ({ latest, historical, comfortDefaults, onRangeChange, focus = nu
 
   const toggleLine = (lineKey) => setVisibleLines(prev => ({ ...prev, [lineKey]: !prev[lineKey] }));
 
-  const handleWindowChange = (event, newKey) => {
-    if (newKey !== null) {
-      setWindowKey(newKey);
-      setOffset(0); // reset paging when switching window
-    }
+  const handleWindowChange = (newKey) => {
+    setWindowKey(newKey);
+    setOffset(0); // reset paging when switching window
   };
 
   const rows = useMemo(() => historical || [], [historical]);
@@ -197,164 +198,133 @@ const Trends = ({ latest, historical, comfortDefaults, onRangeChange, focus = nu
   });
   const windowLabel = viewWindow ? `${fmt(viewWindow.start)} – ${fmt(viewWindow.end)}` : (RANGE_NOTE[windowKey] || '');
 
+  const lines = [
+    ...Object.entries(aliveSensors).map(([key, cfg]) => ({ key, name: cfg.displayName, color: cfg.color || C.accent })),
+    ...(hasOutdoorData ? [{ key: 'outdoor_temp', name: 'Outdoor Temp', color: C.mute }] : []),
+  ];
+  const bands = comfortBands(Object.keys(aliveSensors).filter((k) => visibleLines[k]), aliveSensors, comfortDefaults);
+  const heatKeys = Object.keys(aliveSensors).filter((k) => visibleLines[k]);
+  const arrow = { color: C.accent, bgcolor: C.page, width: 44, height: 44, '&.Mui-disabled': { color: C.faint } };
+
   return (
-    <Box sx={{ p: 2 }}>
-      {/* Window / range selector */}
-      <Box sx={{ mb: 2, display: 'flex', flexDirection: 'column', gap: 1.5, alignItems: 'center' }}>
-        <ToggleButtonGroup
-          value={windowKey}
-          exclusive
-          onChange={handleWindowChange}
-          size="small"
-          sx={{
-            // Phones: two even rows of four, so no label is left alone on a line.
-            display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 1, width: '100%', maxWidth: 420,
-            '@media (min-width:600px)': { display: 'flex', width: 'auto', flexWrap: 'wrap', justifyContent: 'center', gap: 0 },
-            '& .MuiToggleButtonGroup-grouped': { margin: 0 },
-            '& .MuiToggleButton-root': {
-              minHeight: 44, minWidth: 44, fontSize: '14px', px: 1.5, textTransform: 'none',
-              color: C.mute, borderColor: 'rgba(0, 0, 0, 0.12)', borderRadius: '999px !important',
-              '@media (min-width:600px)': { borderRadius: '0 !important' },
-              '&.Mui-selected': { backgroundColor: C.accent, color: 'white', '&:hover': { backgroundColor: C.accentHover } },
-            },
-          }}
-        >
-          {Object.entries(WINDOWS).map(([key, cfg]) => (
-            <ToggleButton key={key} value={key}>{cfg.label}</ToggleButton>
-          ))}
-        </ToggleButtonGroup>
-
-        {/* Back/forward paging — only for the fixed sub-windows */}
-        {win.hours ? (
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <IconButton onClick={() => setOffset(o => o + 1)} disabled={!canBack} size="small" sx={{ color: C.accent, '&.Mui-disabled': { color: C.faint } }}>
-              <ArrowBack fontSize="small" />
-            </IconButton>
-            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 220 }}>
-              <Typography variant="caption" sx={{ fontSize: '12px', color: C.ink, fontWeight: 500, textAlign: 'center' }}>
-                {windowLabel}
-              </Typography>
-              {offset > 0 && (
-                <Typography variant="caption" onClick={() => setOffset(0)} sx={{ fontSize: '12px', color: C.accent, cursor: 'pointer', textDecoration: 'underline' }}>
-                  Jump to now
-                </Typography>
-              )}
-            </Box>
-            <IconButton onClick={() => setOffset(o => Math.max(0, o - 1))} disabled={!canForward} size="small" sx={{ color: C.accent, '&.Mui-disabled': { color: C.faint } }}>
-              <ArrowForward fontSize="small" />
-            </IconButton>
-          </Box>
-        ) : (
-          <Typography variant="caption" sx={{ fontSize: '12px', color: C.mute }}>{windowLabel}</Typography>
-        )}
-
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Typography variant="caption" sx={{ fontSize: '12px', color: shown.length ? C.mute : C.alert }}>
-            {shown.length ? `${shown.length} reading${shown.length !== 1 ? 's' : ''}` : 'No data for this window'}
-          </Typography>
+    <Page>
+      <PageTitle
+        title="Trends"
+        actions={(
           <ExportButton
             filename={`house-weather-trends-${windowKey}`}
             columns={exportColumns}
             rows={exportRows}
             disabled={exportRows.length === 0}
-          />
-        </Box>
-      </Box>
-
-      {/* Line visibility toggles */}
-      <Box sx={{ mb: 2, display: 'flex', flexWrap: 'wrap', gap: 1, justifyContent: 'center' }}>
-        {Object.entries(aliveSensors).map(([sensorName, config]) => (
-          <Chip
-            key={sensorName}
-            label={config.displayName}
-            onClick={() => toggleLine(sensorName)}
-            icon={visibleLines[sensorName] ? <Visibility sx={{ fontSize: 16 }} /> : <VisibilityOff sx={{ fontSize: 16 }} />}
-            sx={{
-              backgroundColor: visibleLines[sensorName] ? config.color : '#e0e0e0',
-              color: visibleLines[sensorName] ? inkOn(config.color) : C.mute,
-              fontWeight: 600, fontSize: '14px', height: 44, borderRadius: '22px',
-              '& .MuiChip-icon': { color: visibleLines[sensorName] ? inkOn(config.color) : C.mute },
-            }}
-          />
-        ))}
-        {hasOutdoorData && (
-          <Chip
-            label="Outdoor Temp"
-            onClick={() => toggleLine('outdoor_temp')}
-            icon={visibleLines['outdoor_temp'] ? <Visibility sx={{ fontSize: 16 }} /> : <VisibilityOff sx={{ fontSize: 16 }} />}
-            sx={{
-              backgroundColor: visibleLines['outdoor_temp'] ? C.mute : '#e0e0e0',
-              color: visibleLines['outdoor_temp'] ? 'white' : C.mute,
-              fontWeight: 600, fontSize: '14px', height: 44, borderRadius: '22px',
-              '& .MuiChip-icon': { color: visibleLines['outdoor_temp'] ? 'white' : C.mute },
-            }}
+            sx={{ fontSize: '14px' }}
           />
         )}
-      </Box>
+      >
+        Last updated: {latest?.timestamp ? new Date(latest.timestamp).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Never'}
+        {' · '}
+        {shown.length ? `${shown.length} reading${shown.length !== 1 ? 's' : ''}` : historyReady ? 'No data for this window' : 'Loading history…'}
+      </PageTitle>
 
-      {/* Temperature chart */}
-      <Card sx={{ boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
-        <CardContent>
-          <Box sx={{ mt: 1, height: 360 }}>
-            {shown.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={shown} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(0, 0, 0, 0.05)" />
-                  <XAxis dataKey="time" tick={{ fontSize: 12 }} angle={-45} textAnchor="end" height={84} />
-                  <YAxis
-                    domain={temperatureDomain}
-                    tick={{ fontSize: 12 }}
-                    label={{ value: 'Temperature (°F)', angle: -90, position: 'insideLeft', style: { fontSize: 12 } }}
-                  />
-                  <Tooltip
-                    contentStyle={{ backgroundColor: 'rgba(0, 0, 0, 0.8)', border: 'none', borderRadius: '8px', fontSize: '12px', color: 'white' }}
-                    formatter={(value) => (value != null && typeof value === 'number') ? [`${value.toFixed(1)}°F`] : ['N/A']}
-                  />
-                  <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
-                  {Object.entries(aliveSensors).map(([sensorName, config]) =>
-                    visibleLines[sensorName] && (
-                      <Line key={sensorName} type="monotone" dataKey={sensorName} stroke={config.color} strokeWidth={2} name={config.displayName} dot={false} activeDot={{ r: 4 }} connectNulls />
-                    )
-                  )}
-                  {comfortBands(Object.keys(aliveSensors).filter((k) => visibleLines[k]), aliveSensors, comfortDefaults).map((b) => (
-                    <ReferenceArea key={`band-${b.key}`} y1={b.min} y2={b.max} fill={b.color} fillOpacity={0.09} stroke="none" ifOverflow="extendDomain" />
-                  ))}
-                  {visibleLines['outdoor_temp'] && hasOutdoorData && (
-                    <Line type="monotone" dataKey="outdoor_temp" stroke="gray" strokeWidth={2} strokeDasharray="5 5" name="Outdoor Temp" dot={false} connectNulls />
-                  )}
-                </LineChart>
-              </ResponsiveContainer>
-            ) : (
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: C.mute }}>
-                <Typography variant="body2">No data available for this window</Typography>
+      <Panel i={1}>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, mb: 2 }}>
+          <Segmented
+            label="Time span"
+            value={windowKey}
+            onChange={handleWindowChange}
+            options={Object.entries(WINDOWS).map(([key, cfg]) => ({ key, label: cfg.label }))}
+            sx={{ display: { xs: 'grid', sm: 'inline-flex' }, gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', width: { xs: '100%', sm: 'auto' } }}
+          />
+          {/* Back/forward paging — only for the fixed sub-windows */}
+          {win.hours ? (
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, width: { xs: '100%', sm: 'auto' } }}>
+              <IconButton aria-label="Earlier readings" onClick={() => setOffset(o => o + 1)} disabled={!canBack} sx={arrow}>
+                <ArrowBack fontSize="small" />
+              </IconButton>
+              <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: { xs: 0, sm: 220 } }}>
+                <Typography sx={{ fontSize: 13, color: C.ink, fontWeight: 600, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>
+                  {windowLabel}
+                </Typography>
+                {offset > 0 && <Button onClick={() => setOffset(0)}>Jump to now</Button>}
               </Box>
-            )}
-          </Box>
-        </CardContent>
-      </Card>
+              <IconButton aria-label="Later readings" onClick={() => setOffset(o => Math.max(0, o - 1))} disabled={!canForward} sx={arrow}>
+                <ArrowForward fontSize="small" />
+              </IconButton>
+            </Box>
+          ) : (
+            <Typography sx={{ fontSize: 13, color: C.mute }}>{windowLabel}</Typography>
+          )}
+        </Box>
+
+        {/* Line visibility toggles */}
+        <Box role="group" aria-label="Lines shown" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+          {lines.map(({ key, name, color }) => {
+            const on = !!visibleLines[key];
+            const Eye = on ? Visibility : VisibilityOff;
+            return (
+              <ButtonBase key={key} onClick={() => toggleLine(key)} aria-pressed={on}
+                sx={{
+                  minHeight: 44, px: 1.75, gap: 1, borderRadius: RADIUS.pill, fontSize: 14, fontWeight: 600,
+                  border: `2px solid ${on ? color : C.line}`, color: on ? C.ink : C.mute, bgcolor: on ? C.surface : C.page,
+                  transition: `border-color ${MOTION.base} ${MOTION.ease}, background-color ${MOTION.base} ${MOTION.ease}, transform ${MOTION.fast} ${MOTION.ease}`,
+                  '@media (hover: hover)': { '&:hover': { bgcolor: C.accentSoft } },
+                  '&:active': { transform: 'scale(0.96)' },
+                  '&.Mui-focusVisible': { outline: `2px solid ${C.accent}`, outlineOffset: 2 },
+                }}>
+                <Box component="span" aria-hidden="true" sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: on ? color : C.faint }} />
+                {name}
+                <Eye aria-hidden="true" sx={{ fontSize: 16 }} />
+              </ButtonBase>
+            );
+          })}
+        </Box>
+
+        <Box sx={{ mt: 2.5, height: { xs: 340, md: 440 } }}>
+          {shown.length > 0 ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={shown} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <CartesianGrid {...CHART.grid} />
+                <XAxis dataKey="time" tick={CHART.tick} minTickGap={32} tickMargin={8} tickLine={false} axisLine={false} />
+                <YAxis domain={temperatureDomain} tick={CHART.tick} width={44} unit="°" tickLine={false} axisLine={false} />
+                <Tooltip {...CHART.tooltip}
+                  formatter={(value) => (value != null && typeof value === 'number') ? [`${value.toFixed(1)}°F`] : ['N/A']}
+                />
+                <Legend {...CHART.legend} />
+                {bands.map((b) => (
+                  <ReferenceArea key={`band-${b.key}`} y1={b.min} y2={b.max} fill="#7FB39E" fillOpacity={0.16} stroke="none" ifOverflow="extendDomain" />
+                ))}
+                {Object.entries(aliveSensors).map(([sensorName, config]) =>
+                  visibleLines[sensorName] && (
+                    <Line key={sensorName} type="monotone" dataKey={sensorName} stroke={config.color} strokeWidth={2.5} name={config.displayName} dot={false} activeDot={{ r: 5 }} connectNulls isAnimationActive={!still} animationDuration={600} />
+                  )
+                )}
+                {visibleLines['outdoor_temp'] && hasOutdoorData && (
+                  <Line type="monotone" dataKey="outdoor_temp" stroke={C.mute} strokeWidth={2} strokeDasharray="5 5" name="Outdoor Temp" dot={false} connectNulls isAnimationActive={!still} animationDuration={600} />
+                )}
+              </LineChart>
+            </ResponsiveContainer>
+          ) : !historyReady ? (
+            <Loading label="Loading history…" heights={[260]} />
+          ) : (
+            <Empty Icon={ShowChart} title="No data available for this window">Try a longer time span or step back to later readings.</Empty>
+          )}
+        </Box>
+        {shown.length > 0 && bands.length > 0 && (
+          <Typography sx={{ mt: 1, fontSize: 13, color: C.mute }}>The shaded band is the comfort range. Temperatures are in °F.</Typography>
+        )}
+      </Panel>
 
       {/* Hour-of-day heat strip: one row per visible sensor, coloured by its own comfort range. */}
       {(win.fetch === '7d' || win.fetch === '30d') && (
-        <Card sx={{ mt: 1.5, boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
-          <CardContent>
-            <Typography sx={{ fontSize: '13px', fontWeight: 600, color: C.ink, mb: 0.5 }}>By hour of day</Typography>
-            <Typography sx={{ fontSize: '12px', color: C.mute, mb: 1.5 }}>
-              Average for each hour across these readings. Blue-green is too cold, orange is too warm, grey is in range.
-            </Typography>
-            {Object.keys(aliveSensors).filter((k) => visibleLines[k]).length === 0 && (
-              <Typography sx={{ fontSize: '12px', color: C.mute }}>Turn on a sensor above to see its hours.</Typography>
-            )}
-            {Object.keys(aliveSensors).filter((k) => visibleLines[k]).map((key) => (
-              <HeatStrip key={key} name={aliveSensors[key].displayName} rows={rows} sensorKey={key} range={resolveComfort(aliveSensors[key], comfortDefaults)} />
-            ))}
-          </CardContent>
-        </Card>
+        <Panel i={3} title="By hour of day" note="Average for each hour across these readings. Green is too cold, orange is too warm, grey is in range." sx={{ mt: 2.5 }}>
+          {heatKeys.length === 0 && (
+            <Typography sx={{ ...TYPE.title, fontSize: 15, color: C.mute }}>Turn on a sensor above to see its hours.</Typography>
+          )}
+          {heatKeys.map((key) => (
+            <HeatStrip key={key} name={aliveSensors[key].displayName} rows={rows} sensorKey={key} range={resolveComfort(aliveSensors[key], comfortDefaults)} />
+          ))}
+        </Panel>
       )}
-
-      <Typography variant="caption" sx={{ textAlign: 'center', fontSize: '12px', color: C.mute, display: 'block', py: 1.5 }}>
-        Last updated: {latest?.timestamp ? new Date(latest.timestamp).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Never'}
-      </Typography>
-    </Box>
+    </Page>
   );
 };
 

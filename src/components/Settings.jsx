@@ -3,8 +3,6 @@ import { HIVE_SIGN_IN_URL, ownerSignIn } from '../config/hive';
 import ComfortRanges from './ComfortRanges';
 import {
   Box,
-  Card,
-  CardContent,
   Typography,
   TextField,
   Button,
@@ -36,7 +34,8 @@ import {
   requestSdrReset,
   fetchSdrResetStatus,
 } from '../services/api';
-import { C } from '../config/theme.js';
+import { C, RADIUS, TYPE } from '../config/theme.js';
+import { Page, PageTitle, Panel } from './pieces.jsx';
 
 const SENSOR_CONFIG_COLUMNS = [
   { key: 'sensor_id', label: 'Sensor ID' },
@@ -329,7 +328,8 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
   const disabledSensors = sensorEntries.filter(([_, config]) => config.enabled === false);
 
   return (
-    <Box sx={{ p: 2 }}>
+    <Page sx={{ maxWidth: 960 }}>
+      <PageTitle title="Settings">Name your sensors, set comfort ranges and look after the monitor.</PageTitle>
       <OwnerNotice />
       {/* Info Card
       <Card sx={{ boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)', mb: 2, bgcolor: C.page }}>
@@ -370,27 +370,20 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
       </Card> */}
 
       {/* Sensor Settings */}
-      <Card sx={{ boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)', mb: 2 }}>
-        <CardContent>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
-            <Typography
-              variant="h6"
-              sx={{
-                fontSize: '17px',
-                fontWeight: 600,
-                color: C.ink
-              }}
-            >
-              Sensor Configuration
-            </Typography>
-            <ExportButton
-              filename="house-weather-sensors"
-              columns={SENSOR_CONFIG_COLUMNS}
-              rows={sensorConfigRows}
-              disabled={sensorConfigRows.length === 0}
-            />
-          </Box>
-
+      <Panel
+        title="Sensors"
+        i={1}
+        sx={{ mb: 2.5 }}
+        action={(
+          <ExportButton
+            filename="house-weather-sensors"
+            columns={SENSOR_CONFIG_COLUMNS}
+            rows={sensorConfigRows}
+            disabled={sensorConfigRows.length === 0}
+            sx={{ fontSize: '14px' }}
+          />
+        )}
+      >
           {sensorEntries.length === 0 ? (
             <Alert severity="info">
               No sensors yet. A sensor appears here after its first reading.
@@ -400,32 +393,13 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
               {/* Enabled Sensors */}
               {enabledSensors.length > 0 && (
                 <>
-                  <Typography
-                    variant="subtitle2"
-                    sx={{
-                      fontSize: '13px',
-                      fontWeight: 600,
-                      color: C.mute,
-                      mb: 1.5,
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.5px'
-                    }}
-                  >
+                  <Typography component="h3" sx={{ fontSize: 14, fontWeight: 600, color: C.mute, mb: 1.5 }}>
                     Active Sensors ({enabledSensors.length})
                   </Typography>
                   {enabledSensors.map(([key, sensor], index) => (
-                    <Box key={key}>
-                      {index > 0 && <Divider sx={{ my: 2 }} />}
-                      
+                    <Box key={key} sx={{ bgcolor: C.page, borderRadius: RADIUS.card, p: 2, mt: index > 0 ? 1.5 : 0, '& .MuiOutlinedInput-root': { bgcolor: C.surface } }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
-                        <Typography
-                          variant="subtitle2"
-                          sx={{
-                            fontSize: '15px',
-                            fontWeight: 600,
-                            color: C.ink
-                          }}
-                        >
+                        <Typography sx={{ ...TYPE.title, fontSize: 16, color: C.ink, minWidth: 0, overflowWrap: 'anywhere' }}>
                           {key}
                         </Typography>
                         <FormControlLabel
@@ -499,33 +473,14 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
               {/* Disabled Sensors */}
               {disabledSensors.length > 0 && (
                 <>
-                  {enabledSensors.length > 0 && <Divider sx={{ my: 3 }} />}
-                  <Typography
-                    variant="subtitle2"
-                    sx={{
-                      fontSize: '13px',
-                      fontWeight: 600,
-                      color: C.mute,
-                      mb: 1.5,
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.5px'
-                    }}
-                  >
+                  {enabledSensors.length > 0 && <Box sx={{ height: 24 }} />}
+                  <Typography component="h3" sx={{ fontSize: 14, fontWeight: 600, color: C.mute, mb: 1.5 }}>
                     Disabled Sensors ({disabledSensors.length})
                   </Typography>
                   {disabledSensors.map(([key, sensor], index) => (
-                    <Box key={key}>
-                      {index > 0 && <Divider sx={{ my: 2 }} />}
-                      
+                    <Box key={key} sx={{ bgcolor: C.page, borderRadius: RADIUS.card, p: 2, mt: index > 0 ? 1.5 : 0, '& .MuiOutlinedInput-root': { bgcolor: C.surface } }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5, opacity: 0.6 }}>
-                        <Typography
-                          variant="subtitle2"
-                          sx={{
-                            fontSize: '15px',
-                            fontWeight: 600,
-                            color: C.ink
-                          }}
-                        >
+                        <Typography sx={{ ...TYPE.title, fontSize: 16, color: C.ink, minWidth: 0, overflowWrap: 'anywhere' }}>
                           {key}
                         </Typography>
                         <FormControlLabel
@@ -588,19 +543,14 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
               )}
             </>
           )}
-        </CardContent>
-      </Card>
+      </Panel>
 
       {/* Comfort ranges */}
       <ComfortRanges sensorConfig={sensorConfig} canEdit={ownerOk} onRefresh={onRefresh} />
 
       {/* Device Control */}
-      <Card sx={{ boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)', mb: 2 }}>
-        <CardContent>
-          <Typography variant="h6" sx={{ fontSize: '17px', fontWeight: 600, color: C.ink, mb: 0.5 }}>
-            Device
-          </Typography>
-          <Typography variant="body2" sx={{ fontSize: '12px', color: C.mute, mb: 1.5 }}>
+      <Panel title="Device" i={3} sx={{ mb: 2.5 }}>
+          <Typography variant="body2" sx={{ fontSize: 14, lineHeight: 1.5, color: C.mute, mb: 1.5 }}>
             Remotely restart the monitor on the Pi (e.g. if the receiver seems stuck).
             Takes effect within a few minutes — only while the Pi is online.
           </Typography>
@@ -616,14 +566,14 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
             Restart Monitor
           </Button>
           {restartStatus && (
-            <Alert severity={restartStatus.severity} sx={{ mt: 1.5, fontSize: '12px', py: 0.5 }}>
+            <Alert severity={restartStatus.severity} sx={{ mt: 1.5 }}>
               {restartStatus.text}
             </Alert>
           )}
 
           <Divider sx={{ my: 2 }} />
 
-          <Typography variant="body2" sx={{ fontSize: '12px', color: C.mute, mb: 1.5 }}>
+          <Typography variant="body2" sx={{ fontSize: 14, lineHeight: 1.5, color: C.mute, mb: 1.5 }}>
             If no sensor is reporting and a restart doesn't help, reset the receiver itself.
             This is the software version of unplugging and replugging the USB dongle — which a
             restart, and even a reboot, can't do because the Pi keeps its USB ports powered.
@@ -640,21 +590,19 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
             Reset Receiver (USB)
           </Button>
           {sdrStatus && (
-            <Alert severity={sdrStatus.severity} sx={{ mt: 1.5, fontSize: '12px', py: 0.5 }}>
+            <Alert severity={sdrStatus.severity} sx={{ mt: 1.5 }}>
               {sdrStatus.text}
             </Alert>
           )}
-        </CardContent>
-      </Card>
+      </Panel>
 
       {/* Action Buttons */}
-      <Box sx={{ display: 'flex', gap: 2, mb: 2 }}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, mb: 2, '& > button': { flex: '1 1 180px' } }}>
         <Button
           variant="contained"
           startIcon={saving ? <CircularProgress size={16} color="inherit" /> : <Save />}
           onClick={handleSave}
           disabled={!hasChanges || saving}
-          fullWidth
           sx={{
             bgcolor: C.accent,
             color: 'white',
@@ -676,7 +624,6 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
           variant="outlined"
           startIcon={<Refresh />}
           onClick={handleRefresh}
-          fullWidth
           sx={{
             borderColor: C.accent,
             color: C.accent,
@@ -749,7 +696,7 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
           {snackbar.message}
         </Alert>
       </Snackbar>
-    </Box>
+    </Page>
   );
 };
 

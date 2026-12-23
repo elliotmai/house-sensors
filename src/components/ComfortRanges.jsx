@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Box, Button, Card, CardContent, MenuItem, Snackbar, TextField, Typography } from '@mui/material';
+import { Box, Button, Snackbar, TextField, Typography } from '@mui/material';
 import {
   fetchComfortDefaults, saveComfortDefaults, updateSensorConfig,
 } from '../services/api';
@@ -8,6 +8,7 @@ import {
   countInheriting, countOwnRange, isValidRange,
 } from '../config/comfort';
 import { C } from '../config/theme.js';
+import { Panel } from './pieces.jsx';
 
 const GROUP_LABEL = { house: 'House rooms', pool: 'Pool' };
 
@@ -98,15 +99,12 @@ const ComfortRanges = ({ sensorConfig, canEdit, onRefresh }) => {
   };
 
   return (
-    <Card sx={{ boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)', mb: 2 }}>
-      <CardContent>
-        <Typography variant="h6" sx={{ fontSize: '17px', fontWeight: 600, color: C.ink, mb: 0.5 }}>
-          Comfort ranges
-        </Typography>
-        <Typography variant="body2" sx={{ color: C.mute, mb: 2, maxWidth: '65ch' }}>
-          A room is too cold below its range and too warm above it. Each sensor uses its group default unless you give it its own range.
-        </Typography>
-
+    <Panel
+      title="Comfort ranges"
+      note="A room is too cold below its range and too warm above it. Each sensor uses its group default unless you give it its own range."
+      i={2}
+      sx={{ mb: 2.5 }}
+    >
         {['house', 'pool'].map((group) => (
           <Box key={group} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, alignItems: 'center', mb: 2 }}>
             <Typography sx={{ fontWeight: 600, minWidth: 120 }}>{GROUP_LABEL[group]} default</Typography>
@@ -149,7 +147,7 @@ const ComfortRanges = ({ sensorConfig, canEdit, onRefresh }) => {
           />
         )}
 
-        <Box sx={{ borderTop: '1px solid rgba(0, 0, 0, 0.08)', pt: 2 }}>
+        <Box sx={{ borderTop: `1px solid ${C.line}`, pt: 2 }}>
           {sensors.length === 0 && (
             <Typography variant="body2" sx={{ color: C.mute }}>No sensors yet.</Typography>
           )}
@@ -158,13 +156,15 @@ const ComfortRanges = ({ sensorConfig, canEdit, onRefresh }) => {
             const d = sensorDraft[id] || { min: String(resolved.min), max: String(resolved.max) };
             const mode = resolved.source === 'custom' ? 'custom' : resolved.source;
             return (
-              <Box key={id} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', py: 1.25, borderBottom: '1px solid rgba(0, 0, 0, 0.06)' }}>
+              <Box key={id} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', py: 1.25, borderBottom: `1px solid ${C.line}` }}>
                 <Box sx={{ flex: '1 1 160px', minWidth: 0 }}>
                   <Typography sx={{ fontWeight: 600 }}>{cfg.displayName || id}</Typography>
                   <Typography variant="body2" sx={{ color: C.mute }}>{describeComfort(resolved)}</Typography>
                 </Box>
                 <TextField
                   select size="small" label="Range" value={mode} disabled={!canEdit || busy}
+                  SelectProps={{ native: true }}
+                  inputProps={{ 'aria-label': `Range for ${cfg.displayName || id}` }}
                   onChange={(e) => {
                     const v = e.target.value;
                     if (v === 'custom') setSensorDraft((s) => ({ ...s, [id]: { min: String(resolved.min), max: String(resolved.max) } }));
@@ -172,9 +172,9 @@ const ComfortRanges = ({ sensorConfig, canEdit, onRefresh }) => {
                   }}
                   sx={{ width: { xs: '100%', sm: 190 } }}
                 >
-                  <MenuItem value="house">Use house range</MenuItem>
-                  <MenuItem value="pool">Use pool range</MenuItem>
-                  <MenuItem value="custom">Custom range</MenuItem>
+                  <option value="house">Use house range</option>
+                  <option value="pool">Use pool range</option>
+                  <option value="custom">Custom range</option>
                 </TextField>
                 {(mode === 'custom' || sensorDraft[id]) && (
                   <>
@@ -198,8 +198,7 @@ const ComfortRanges = ({ sensorConfig, canEdit, onRefresh }) => {
         {message && (
           <Typography role="status" variant="body2" sx={{ mt: 1.5, color: C.ink }}>{message}</Typography>
         )}
-      </CardContent>
-    </Card>
+    </Panel>
   );
 };
 
