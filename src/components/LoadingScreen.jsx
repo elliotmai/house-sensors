@@ -1,12 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { Box, Typography } from '@mui/material';
-import { Block } from './ui';
-import { C, CARD_GRID, PAGE, RADIUS, SHADOW, TYPE } from '../config/theme.js';
+import { C, CARD_GRID, MOTION, PAGE, RADIUS, SHADOW, TYPE } from '../config/theme.js';
 
 /**
  * Home's own shape while the first readings load, so nothing jumps when they
  * arrive. It never shows a temperature: there isn't one yet.
  */
+const Block = ({ sx }) => (
+  <Box sx={{ borderRadius: RADIUS.control, bgcolor: 'rgba(28, 48, 40, 0.1)', animation: MOTION.pulse, ...sx }} />
+);
+
 const LoadingScreen = () => {
   const [slow, setSlow] = useState(false);
   useEffect(() => {

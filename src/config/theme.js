@@ -153,16 +153,9 @@ export const inkOn = (hex) => {
  */
 export const muiComponents = {
   MuiIconButton: { styleOverrides: { sizeSmall: { width: 44, height: 44, padding: 10 } } },
-  MuiOutlinedInput: { styleOverrides: { root: { minHeight: 44, borderRadius: RADIUS.control }, input: { paddingTop: 12, paddingBottom: 12 } } },
+  MuiOutlinedInput: { styleOverrides: { root: { minHeight: 44 }, input: { paddingTop: 12, paddingBottom: 12 } } },
   MuiInputBase: { styleOverrides: { input: { minHeight: 20 } } },
-  MuiButton: { styleOverrides: {
-    root: { minHeight: 44, borderRadius: RADIUS.control, textTransform: 'none', fontWeight: 600, transition: `background-color ${MOTION.fast} ${MOTION.ease}, transform ${MOTION.fast} ${MOTION.ease}`, '&:active': { transform: 'scale(0.97)' } },
-    sizeSmall: { minHeight: 44 },
-  } },
-  MuiAlert: { styleOverrides: { root: { borderRadius: RADIUS.control } } },
-  MuiDialog: { styleOverrides: { paper: { borderRadius: RADIUS.panel } } },
-  MuiMenu: { styleOverrides: { paper: { borderRadius: RADIUS.card, boxShadow: SHADOW.lift } } },
-  MuiMenuItem: { styleOverrides: { root: { minHeight: 44 } } },
+  MuiButton: { styleOverrides: { root: { minHeight: 44 }, sizeSmall: { minHeight: 44 } } },
   MuiSwitch: { styleOverrides: { root: { height: 44 }, switchBase: { top: 3 }, input: { height: 44, top: -3 } } },
   MuiToggleButton: { styleOverrides: { sizeSmall: { minHeight: 44 } } },
 };

@@ -18,7 +18,6 @@ import ListAlt from '@mui/icons-material/ListAlt';
 import SettingsIcon from '@mui/icons-material/Settings';
 import Overview from './components/Overview';
 import LoadingScreen from './components/LoadingScreen';
-import { PageLoading } from './components/ui';
 import StateMessage from './components/StateMessage';
 import WhatsNew from './components/WhatsNew';
 import { fetchInitialData, fetchBackgroundData, countReportingSensors, fetchComfortDefaults } from './services/api';
@@ -68,7 +67,7 @@ const RAIL = 232;
 const FRAMED = typeof window !== 'undefined' && window.parent !== window;
 const TOPBAR = 60;
 
-// Warnings and errors share one look on every screen.
+// Warnings and errors share one look that reads on the dark top of Home and the light screens.
 const NOTICE = {
   borderRadius: RADIUS.control, bgcolor: C.warmTint, color: '#5E1F0A', fontSize: 14, lineHeight: 1.45, alignItems: 'center',
   '& .MuiAlert-icon': { color: C.warn },
@@ -194,12 +193,11 @@ function App() {
           comfortDefaults={data.comfortDefaults}
           onRangeChange={handleRangeChange}
           focus={chartFocus}
-          historyReady={historyReady}
         />;
       case 2:
         return <Stats sensorConfig={data.sensorConfig} latest={data.latest} comfortDefaults={data.comfortDefaults} />;
       case 3:
-        return <Logs logs={data.logs} ready={historyReady} />;
+        return <Logs logs={data.logs} />;
       case 4:
         return <Settings sensorConfig={data.sensorConfig} latest={data.latest} onRefresh={refreshData} />;
       default:
@@ -344,7 +342,7 @@ function App() {
 
       {/* Content Area */}
       <Box sx={wide
-        ? { ml: topMenu ? 0 : `${RAIL}px`, pt: topMenu ? `${TOPBAR}px` : 0, minHeight: '100svh', display: 'flex', flexDirection: 'column' }
+        ? { ml: topMenu ? 0 : `${RAIL}px`, pt: topMenu ? `${TOPBAR}px` : currentTab === 0 || loading || !connected ? 0 : 2, minHeight: '100svh', display: 'flex', flexDirection: 'column' }
         : { mt: '44px', minHeight: 'calc(100svh - 124px)' }}
       >
         {error && connected && (
@@ -382,7 +380,7 @@ function App() {
             Check that you’re online, then try again. We also keep trying every minute.
           </StateMessage>
         ) : (
-          <Suspense key={currentTab} fallback={<PageLoading title={TABS[currentTab].label} />}>
+          <Suspense key={currentTab} fallback={<Typography role="status" sx={{ p: 3, fontSize: 15, color: C.mute }}>Opening…</Typography>}>
             {renderTabContent()}
           </Suspense>
         )}

@@ -3,12 +3,15 @@ import { HIVE_SIGN_IN_URL, ownerSignIn } from '../config/hive';
 import ComfortRanges from './ComfortRanges';
 import {
   Box,
+  Card,
+  CardContent,
   Typography,
   TextField,
   Button,
   Alert,
-  Divider,
   Snackbar,
+  Divider,
+  InputAdornment,
   Switch,
   FormControlLabel,
   // Chip,
@@ -33,8 +36,7 @@ import {
   requestSdrReset,
   fetchSdrResetStatus,
 } from '../services/api';
-import { Page, PageHeader, Panel } from './ui';
-import { C, MOTION, RADIUS, TYPE } from '../config/theme.js';
+import { C } from '../config/theme.js';
 
 const SENSOR_CONFIG_COLUMNS = [
   { key: 'sensor_id', label: 'Sensor ID' },
@@ -209,11 +211,9 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
       });
 
       // Update each sensor's configuration in the house database
-      const saved = await Promise.all(Object.entries(settings).map(([sensorId, config]) =>
+      await Promise.all(Object.entries(settings).map(([sensorId, config]) =>
         updateSensorConfig(sensorId, config)
       ));
-      // A refused save comes back as false, not as an error: don't call it saved.
-      if (!saved.every(Boolean)) throw new Error('only household members can change settings.');
 
       // Record the change events (best-effort; don't fail the save on these)
       await Promise.all(events.map(([id, ev, extra]) => logSensorEvent(id, ev, extra)));
@@ -234,7 +234,7 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
     } catch (error) {
       setSnackbar({
         open: true,
-        message: 'Could not save: ' + error.message,
+        message: 'Error saving settings: ' + error.message,
         severity: 'error'
       });
     } finally {
@@ -328,138 +328,282 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
   const enabledSensors = sensorEntries.filter(([_, config]) => config.enabled !== false);
   const disabledSensors = sensorEntries.filter(([_, config]) => config.enabled === false);
 
-  const sensorCard = ([key, sensor]) => {
-    const on = sensor.enabled !== false;
-    const name = sensor.displayName || key;
-    return (
-      <Box key={key} sx={{ border: `1px solid ${C.line}`, borderRadius: RADIUS.card, p: 2, minWidth: 0, bgcolor: on ? C.surface : C.page, transition: `background-color ${MOTION.base} ${MOTION.ease}` }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1.5 }}>
-          <Typography component="h3" sx={{ ...TYPE.title, fontSize: 16, color: C.ink, minWidth: 0, overflowWrap: 'anywhere' }}>
-            {key}
-          </Typography>
-          <FormControlLabel
-            sx={{ mr: 0, flex: 'none' }}
-            control={
-              <Switch
-                checked={on}
-                onChange={(e) => handleSensorChange(key, 'enabled', e.target.checked)}
-                slotProps={{ input: { 'aria-label': `${key} enabled` } }}
-              />
-            }
-            label={<Typography sx={{ fontSize: 13, color: C.mute, minWidth: 58 }}>{on ? 'Enabled' : 'Disabled'}</Typography>}
-          />
-        </Box>
-
-        <Box sx={{ display: 'flex', gap: 1.5, mb: on ? 2 : 0 }}>
-          <TextField
-            label="Display Name"
-            value={name}
-            onChange={(e) => handleSensorChange(key, 'displayName', e.target.value)}
-            fullWidth
-            size="small"
-            disabled={!on}
-          />
-          <TextField
-            label="Color"
-            type="color"
-            value={sensor.color || C.accent}
-            onChange={(e) => handleSensorChange(key, 'color', e.target.value)}
-            size="small"
-            disabled={!on}
-            inputProps={{ style: { height: 20, cursor: 'pointer' } }}
-            sx={{ width: 76, flex: 'none' }}
-          />
-        </Box>
-
-        {on && (
-          <TextField
-            label="Location"
-            placeholder="e.g. Living Room, Garage, Outdoor"
-            value={sensor.location || ''}
-            onChange={(e) => handleSensorChange(key, 'location', e.target.value)}
-            fullWidth
-            size="small"
-            helperText="Changing this logs a 'moved' event in the sensor timeline"
-          />
-        )}
-      </Box>
-    );
-  };
-  const sensorGrid = { display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: 1.5, alignItems: 'start' };
-  const listTitle = { fontSize: 14, fontWeight: 600, color: C.mute, mb: 1.5 };
-
   return (
-    <Page narrow>
-      <PageHeader title="Settings">Sensors, comfort ranges and the Pi.</PageHeader>
+    <Box sx={{ p: 2 }}>
       <OwnerNotice />
+      {/* Info Card
+      <Card sx={{ boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)', mb: 2, bgcolor: C.page }}>
+        <CardContent>
+          <Box sx={{ display: 'flex', alignItems: 'start', gap: 1.5, mb: 1 }}>
+            <CloudSync sx={{ color: C.accent, mt: 0.5 }} />
+            <Box sx={{ flex: 1 }}>
+              <Typography
+                variant="body2"
+                sx={{
+                  fontSize: '13px',
+                  color: C.ink,
+                  mb: 1,
+                  fontWeight: 600
+                }}
+              >
+                Synced configuration
+              </Typography>
+              <Typography
+                variant="body2"
+                sx={{
+                  fontSize: '12px',
+                  color: C.mute,
+                  mb: 1
+                }}
+              >
+                Sensor settings are saved to the house database and synced across all devices. New sensors are added automatically when they first report.
+              </Typography>
+              <Chip 
+                label={`${sensorEntries.length} sensor${sensorEntries.length !== 1 ? 's' : ''} in database`}
+                size="small"
+                color="primary"
+                sx={{ mt: 0.5 }}
+              />
+            </Box>
+          </Box>
+        </CardContent>
+      </Card> */}
 
       {/* Sensor Settings */}
-      <Panel
-        i={1}
-        title="Sensor configuration"
-        sx={{ mb: 2.5 }}
-        action={(
-          <ExportButton
-            filename="house-weather-sensors"
-            columns={SENSOR_CONFIG_COLUMNS}
-            rows={sensorConfigRows}
-            disabled={sensorConfigRows.length === 0}
-            sx={{ fontSize: '14px' }}
-          />
-        )}
-      >
-        {sensorEntries.length === 0 ? (
-          <Alert severity="info">
-            No sensors yet. A sensor appears here after its first reading.
-          </Alert>
-        ) : (
-          <>
-            {enabledSensors.length > 0 && (
-              <>
-                <Typography sx={listTitle}>Active sensors ({enabledSensors.length})</Typography>
-                <Box sx={sensorGrid}>{enabledSensors.map(sensorCard)}</Box>
-              </>
-            )}
-            {disabledSensors.length > 0 && (
-              <>
-                <Typography sx={{ ...listTitle, mt: enabledSensors.length > 0 ? 3 : 0 }}>Disabled sensors ({disabledSensors.length})</Typography>
-                <Box sx={sensorGrid}>{disabledSensors.map(sensorCard)}</Box>
-              </>
-            )}
-          </>
-        )}
+      <Card sx={{ boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)', mb: 2 }}>
+        <CardContent>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
+            <Typography
+              variant="h6"
+              sx={{
+                fontSize: '17px',
+                fontWeight: 600,
+                color: C.ink
+              }}
+            >
+              Sensor Configuration
+            </Typography>
+            <ExportButton
+              filename="house-weather-sensors"
+              columns={SENSOR_CONFIG_COLUMNS}
+              rows={sensorConfigRows}
+              disabled={sensorConfigRows.length === 0}
+            />
+          </Box>
 
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, mt: 3 }}>
-          <Button
-            variant="contained"
-            disableElevation
-            startIcon={saving ? <CircularProgress size={16} color="inherit" /> : <Save />}
-            onClick={handleSave}
-            disabled={!hasChanges || saving}
-            sx={{ flex: '1 1 200px' }}
-          >
-            {saving ? 'Saving…' : 'Save changes'}
-          </Button>
-          <Button variant="outlined" startIcon={<Refresh />} onClick={handleRefresh} sx={{ flex: '1 1 200px' }}>
-            Refresh Data
-          </Button>
-        </Box>
-        {hasChanges && (
-          <Alert severity="warning" sx={{ mt: 1.5 }}>
-            You have unsaved changes. Select Save changes to sync them.
-          </Alert>
-        )}
-        <Typography sx={{ mt: 1.5, fontSize: 13, color: C.mute }}>
-          Changes are saved to the house database and apply right after you save.
-        </Typography>
-      </Panel>
+          {sensorEntries.length === 0 ? (
+            <Alert severity="info">
+              No sensors yet. A sensor appears here after its first reading.
+            </Alert>
+          ) : (
+            <>
+              {/* Enabled Sensors */}
+              {enabledSensors.length > 0 && (
+                <>
+                  <Typography
+                    variant="subtitle2"
+                    sx={{
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      color: C.mute,
+                      mb: 1.5,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.5px'
+                    }}
+                  >
+                    Active Sensors ({enabledSensors.length})
+                  </Typography>
+                  {enabledSensors.map(([key, sensor], index) => (
+                    <Box key={key}>
+                      {index > 0 && <Divider sx={{ my: 2 }} />}
+                      
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
+                        <Typography
+                          variant="subtitle2"
+                          sx={{
+                            fontSize: '15px',
+                            fontWeight: 600,
+                            color: C.ink
+                          }}
+                        >
+                          {key}
+                        </Typography>
+                        <FormControlLabel
+                          control={
+                            <Switch
+                              checked={sensor.enabled !== false}
+                              onChange={(e) => handleSensorChange(key, 'enabled', e.target.checked)}
+                              size="small"
+                            />
+                          }
+                          label={
+                            <Typography variant="caption" sx={{ fontSize: '12px', color: C.mute }}>
+                              {sensor.enabled !== false ? 'Enabled' : 'Disabled'}
+                            </Typography>
+                          }
+                        />
+                      </Box>
+
+                      <Box sx={{ display: 'flex', gap: 2, mb: 1 }}>
+                        <TextField
+                          label="Display Name"
+                          value={sensor.displayName || key}
+                          onChange={(e) => handleSensorChange(key, 'displayName', e.target.value)}
+                          fullWidth
+                          size="small"
+                          variant="outlined"
+                        />
+
+                        <TextField
+                          label="Color"
+                          type="color"
+                          inputProps={{ style: { height: 44, width: 44, padding: 4, cursor: "pointer" } }}
+                          value={sensor.color || C.accent}
+                          onChange={(e) => handleSensorChange(key, 'color', e.target.value)}
+                          size="small"
+                          variant="outlined"
+                          sx={{ width: '120px' }}
+                          InputProps={{
+                            startAdornment: (
+                              <InputAdornment position="start">
+                                <Box
+                                  sx={{
+                                    width: 16,
+                                    height: 16,
+                                    borderRadius: '50%',
+                                    bgcolor: sensor.color || C.accent,
+                                    border: '1px solid rgba(0,0,0,0.1)'
+                                  }}
+                                />
+                              </InputAdornment>
+                            ),
+                          }}
+                        />
+                      </Box>
+
+                      <TextField
+                        label="Location"
+                        placeholder="e.g. Living Room, Garage, Outdoor"
+                        value={sensor.location || ''}
+                        onChange={(e) => handleSensorChange(key, 'location', e.target.value)}
+                        fullWidth
+                        size="small"
+                        variant="outlined"
+                        helperText="Changing this logs a 'moved' event in the sensor timeline"
+                      />
+                    </Box>
+                  ))}
+                </>
+              )}
+
+              {/* Disabled Sensors */}
+              {disabledSensors.length > 0 && (
+                <>
+                  {enabledSensors.length > 0 && <Divider sx={{ my: 3 }} />}
+                  <Typography
+                    variant="subtitle2"
+                    sx={{
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      color: C.mute,
+                      mb: 1.5,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.5px'
+                    }}
+                  >
+                    Disabled Sensors ({disabledSensors.length})
+                  </Typography>
+                  {disabledSensors.map(([key, sensor], index) => (
+                    <Box key={key}>
+                      {index > 0 && <Divider sx={{ my: 2 }} />}
+                      
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5, opacity: 0.6 }}>
+                        <Typography
+                          variant="subtitle2"
+                          sx={{
+                            fontSize: '15px',
+                            fontWeight: 600,
+                            color: C.ink
+                          }}
+                        >
+                          {key}
+                        </Typography>
+                        <FormControlLabel
+                          control={
+                            <Switch
+                              checked={sensor.enabled !== false}
+                              onChange={(e) => handleSensorChange(key, 'enabled', e.target.checked)}
+                              size="small"
+                            />
+                          }
+                          label={
+                            <Typography variant="caption" sx={{ fontSize: '12px', color: C.mute }}>
+                              {sensor.enabled !== false ? 'Enabled' : 'Disabled'}
+                            </Typography>
+                          }
+                        />
+                      </Box>
+
+                      <Box sx={{ display: 'flex', gap: 2, mb: 1 }}>
+                        <TextField
+                          label="Display Name"
+                          value={sensor.displayName || key}
+                          onChange={(e) => handleSensorChange(key, 'displayName', e.target.value)}
+                          fullWidth
+                          size="small"
+                          variant="outlined"
+                          disabled
+                        />
+
+                        <TextField
+                          label="Color"
+                          type="color"
+                          inputProps={{ style: { height: 44, width: 44, padding: 4, cursor: "pointer" } }}
+                          value={sensor.color || C.accent}
+                          onChange={(e) => handleSensorChange(key, 'color', e.target.value)}
+                          size="small"
+                          variant="outlined"
+                          sx={{ width: '120px' }}
+                          disabled
+                          InputProps={{
+                            startAdornment: (
+                              <InputAdornment position="start">
+                                <Box
+                                  sx={{
+                                    width: 16,
+                                    height: 16,
+                                    borderRadius: '50%',
+                                    bgcolor: sensor.color || C.accent,
+                                    border: '1px solid rgba(0,0,0,0.1)'
+                                  }}
+                                />
+                              </InputAdornment>
+                            ),
+                          }}
+                        />
+                      </Box>
+                    </Box>
+                  ))}
+                </>
+              )}
+            </>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Comfort ranges */}
       <ComfortRanges sensorConfig={sensorConfig} canEdit={ownerOk} onRefresh={onRefresh} />
 
       {/* Device Control */}
-      <Panel i={3} title="Device"
-        note="Remotely restart the monitor on the Pi (e.g. if the receiver seems stuck). Takes effect within a few minutes — only while the Pi is online.">
+      <Card sx={{ boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)', mb: 2 }}>
+        <CardContent>
+          <Typography variant="h6" sx={{ fontSize: '17px', fontWeight: 600, color: C.ink, mb: 0.5 }}>
+            Device
+          </Typography>
+          <Typography variant="body2" sx={{ fontSize: '12px', color: C.mute, mb: 1.5 }}>
+            Remotely restart the monitor on the Pi (e.g. if the receiver seems stuck).
+            Takes effect within a few minutes — only while the Pi is online.
+          </Typography>
           <Button
             variant="outlined"
             startIcon={<RestartAlt />}
@@ -472,14 +616,14 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
             Restart Monitor
           </Button>
           {restartStatus && (
-            <Alert severity={restartStatus.severity} sx={{ mt: 1.5 }}>
+            <Alert severity={restartStatus.severity} sx={{ mt: 1.5, fontSize: '12px', py: 0.5 }}>
               {restartStatus.text}
             </Alert>
           )}
 
           <Divider sx={{ my: 2 }} />
 
-          <Typography sx={{ fontSize: 14, lineHeight: 1.5, color: C.mute, mb: 1.5, maxWidth: '65ch' }}>
+          <Typography variant="body2" sx={{ fontSize: '12px', color: C.mute, mb: 1.5 }}>
             If no sensor is reporting and a restart doesn't help, reset the receiver itself.
             This is the software version of unplugging and replugging the USB dongle — which a
             restart, and even a reboot, can't do because the Pi keeps its USB ports powered.
@@ -496,11 +640,67 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
             Reset Receiver (USB)
           </Button>
           {sdrStatus && (
-            <Alert severity={sdrStatus.severity} sx={{ mt: 1.5 }}>
+            <Alert severity={sdrStatus.severity} sx={{ mt: 1.5, fontSize: '12px', py: 0.5 }}>
               {sdrStatus.text}
             </Alert>
           )}
-      </Panel>
+        </CardContent>
+      </Card>
+
+      {/* Action Buttons */}
+      <Box sx={{ display: 'flex', gap: 2, mb: 2 }}>
+        <Button
+          variant="contained"
+          startIcon={saving ? <CircularProgress size={16} color="inherit" /> : <Save />}
+          onClick={handleSave}
+          disabled={!hasChanges || saving}
+          fullWidth
+          sx={{
+            bgcolor: C.accent,
+            color: 'white',
+            textTransform: 'none',
+            fontWeight: 600,
+            '&:hover': {
+              bgcolor: C.accentHover
+            },
+            '&.Mui-disabled': {
+              bgcolor: C.faint,
+              color: 'white'
+            }
+          }}
+        >
+          {saving ? 'Saving…' : 'Save changes'}
+        </Button>
+
+        <Button
+          variant="outlined"
+          startIcon={<Refresh />}
+          onClick={handleRefresh}
+          fullWidth
+          sx={{
+            borderColor: C.accent,
+            color: C.accent,
+            textTransform: 'none',
+            fontWeight: 600,
+            '&:hover': {
+              borderColor: C.accent,
+              bgcolor: C.accentSoft
+            }
+          }}
+        >
+          Refresh Data
+        </Button>
+      </Box>
+
+      {hasChanges && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          You have unsaved changes. Select Save changes to sync them.
+        </Alert>
+      )}
+
+      <Alert severity="info">
+        Changes are saved to the house database and apply right after you save.
+      </Alert>
 
       {/* Restart confirmation */}
       <Dialog open={restartOpen} onClose={() => setRestartOpen(false)}>
@@ -512,7 +712,7 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setRestartOpen(false)} sx={{ color: C.mute }}>Cancel</Button>
+          <Button onClick={() => setRestartOpen(false)} sx={{ textTransform: 'none', color: C.mute }}>Cancel</Button>
           <Button onClick={handleRestart} sx={{ textTransform: 'none', fontWeight: 600, color: C.warn }}>Restart</Button>
         </DialogActions>
       </Dialog>
@@ -529,7 +729,7 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setSdrOpen(false)} sx={{ color: C.mute }}>Cancel</Button>
+          <Button onClick={() => setSdrOpen(false)} sx={{ textTransform: 'none', color: C.mute }}>Cancel</Button>
           <Button onClick={handleSdrReset} sx={{ textTransform: 'none', fontWeight: 600, color: C.alert }}>Reset</Button>
         </DialogActions>
       </Dialog>
@@ -549,7 +749,7 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
           {snackbar.message}
         </Alert>
       </Snackbar>
-    </Page>
+    </Box>
   );
 };
 

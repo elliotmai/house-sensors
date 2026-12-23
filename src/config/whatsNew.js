@@ -12,13 +12,6 @@
  */
 export const WHATS_NEW = [
   {
-    version: '2026.12.23.5',
-    date: 'December 2026',
-    items: [
-      '✨ Trends, Stats, Logs and Settings now look and move like Home, with light cards and clearer charts.',
-    ],
-  },
-  {
     version: '2026.12.23.4',
     date: 'December 2026',
     items: [
