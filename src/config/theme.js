@@ -47,6 +47,34 @@ export const NIGHT = {
   hover: 'rgba(239, 232, 218, 0.07)',
 };
 
+/**
+ * Temperature tiles: the coloured half of a sensor card. Rooms outside their
+ * range are filled and get stronger the further out they are (`near` to `far`);
+ * comfortable ones stay quiet, so the eye lands on what needs attention.
+ * `text` and `soft` reach 4.5:1 on every fill between near and far.
+ */
+const TILE = {
+  low: { near: '#2F6F66', far: '#17504A', text: '#ffffff', soft: '#DCEDE7' },
+  high: { near: '#9A3F1B', far: '#8E260F', text: '#ffffff', soft: '#FBE3D9' },
+  ok: { near: '#E3EEE8', far: '#E3EEE8', text: '#164F3C', soft: '#3D4F47' },
+  unknown: { near: '#E3E7E5', far: '#E3E7E5', text: '#3a3a3c', soft: '#4A524E' },
+};
+
+/** Blend two #rrggbb colours; amount 0 gives `a`, 1 gives `b`. */
+export const mix = (a, b, amount) => {
+  const at = (hex, i) => parseInt(hex.slice(i, i + 2), 16);
+  return `#${[1, 3, 5].map((i) => Math.round(at(a, i) + (at(b, i) - at(a, i)) * amount).toString(16).padStart(2, '0')).join('')}`;
+};
+
+/** Fill and text colours for a comfort state ('low' | 'ok' | 'high' | 'unknown') and a strength from 0 to 1. */
+export const tileFor = (state, strength = 0) => {
+  const { near, far, text, soft } = TILE[state];
+  return { fill: mix(near, far, strength), text, soft };
+};
+
+/** Diagonal hatching, over anything that has no signal (same idea as on the map). */
+export const HATCH = 'repeating-linear-gradient(135deg, rgba(28, 48, 40, 0.07) 0 1px, transparent 1px 9px)';
+
 /** Type: Archivo (a little wide) for headlines and readings, Inter for the rest. */
 export const FONT = {
   display: "'Archivo', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
@@ -60,6 +88,19 @@ export const TYPE = {
 /** Space between and inside things, in pixels. */
 export const SPACE = { xs: '4px', sm: '8px', md: '16px', lg: '24px', xl: '40px', xxl: '64px' };
 
+/** The centered column every section of Home sits in. */
+export const PAGE = { maxWidth: 1280, width: '100%', boxSizing: 'border-box', mx: 'auto', px: { xs: 2, md: 4 } };
+
+/** Home's top section from 1024px: the summary beside the map. */
+export const HOME_SPLIT = 'clamp(320px, 34%, 400px) minmax(0, 1fr)';
+
+/** The sensor card grid, shared with its loading placeholder: two across on phones. */
+export const CARD_GRID = {
+  display: 'grid',
+  gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(auto-fill, minmax(240px, 1fr))' },
+  gap: { xs: 1.5, sm: 2.5 },
+};
+
 /** Corners: small controls, cards, large panels, pills. */
 export const RADIUS = { control: '10px', card: '16px', panel: '20px', pill: '999px' };
 
@@ -71,13 +112,14 @@ export const SHADOW = {
 
 /**
  * Motion timing. fast: hover and press. base: things that change in place.
- * slow: things that arrive. `pulse` is the loading shimmer (hs-pulse in index.css).
+ * slow: things that arrive. stagger: the wait between neighbors arriving, in ms. `pulse` is the loading shimmer (hs-pulse in index.css).
  * index.css switches all of it off for people who ask for less motion.
  */
 export const MOTION = {
   fast: '140ms',
   base: '240ms',
   slow: '480ms',
+  stagger: 45,
   ease: 'cubic-bezier(0.2, 0, 0, 1)',
   pulse: 'hs-pulse 1.6s ease-in-out infinite',
 };

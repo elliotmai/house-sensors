@@ -12,6 +12,15 @@
  */
 export const WHATS_NEW = [
   {
+    version: '2026.12.23.1',
+    date: 'December 2026',
+    items: [
+      '🌡️ Sensor cards are now filled by temperature: teal when a room is too cold, rust when it is too warm, and stronger the further it is from its comfort range. Comfortable rooms stay quiet.',
+      '🏠 Overview now lines up every room on one temperature scale, next to your comfort range and the temperature outside.',
+      '🌤️ The Outside panel shows the last 24 hours, with the low and the high.',
+    ],
+  },
+  {
     version: '2026.12.23',
     date: 'December 2026',
     items: [

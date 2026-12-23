@@ -283,7 +283,7 @@ function App() {
                   justifyContent: 'flex-start',
                   gap: 1.5,
                   px: 1.5,
-                  minHeight: topMenu ? 40 : 44,
+                  minHeight: 44,
                   borderRadius: RADIUS.control,
                   fontSize: '15px',
                   fontWeight: active ? 600 : 500,

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Box, Button, Typography } from '@mui/material';
 import SensorsOff from '@mui/icons-material/SensorsOff';
 import ShowChart from '@mui/icons-material/ShowChart';
@@ -9,7 +9,9 @@ import SensorCard from './SensorCard';
 import StateMessage from './StateMessage';
 import { resolveComfort } from '../config/comfort';
 import { round1 } from '../services/exportData';
-import { C, NIGHT, RADIUS, TYPE } from '../config/theme.js';
+import { roomSeries } from '../config/house';
+import DayLine from './DayLine';
+import { C, CARD_GRID, NIGHT, PAGE, RADIUS, TYPE } from '../config/theme.js';
 
 const SNAPSHOT_COLUMNS = [
   { key: 'timestamp', label: 'Timestamp' },
@@ -23,9 +25,14 @@ const SNAPSHOT_COLUMNS = [
 const STORAGE_KEY = 'sensorCardOrder';
 
 /** Outside, from the latest weather record. */
-const Outside = ({ weather, onOpen }) => {
+const Outside = ({ weather, historical, historyReady, nowSec, onOpen }) => {
   const [iconFailed, setIconFailed] = useState(false);
   const place = [weather.location?.name, weather.location?.region].filter(Boolean).join(', ');
+  const series = useMemo(
+    () => roomSeries(historical, [{ key: 'outdoor_temp' }], nowSec - 86400, nowSec),
+    [historical, nowSec],
+  );
+  const vs = series.map((p) => p.v);
   return (
     <Box component="section" aria-labelledby="outside-title" sx={{
       mt: { xs: 3, md: 5 }, p: { xs: 2.5, md: 4 }, borderRadius: RADIUS.panel, bgcolor: NIGHT.night, color: NIGHT.plaster,
@@ -36,7 +43,7 @@ const Outside = ({ weather, onOpen }) => {
         <Typography id="outside-title" component="h2" sx={{ ...TYPE.title, fontSize: 20 }}>Outside</Typography>
         {place && <Typography sx={{ fontSize: 14, color: NIGHT.mute }}>{place}</Typography>}
       </Box>
-      <Typography component="p" sx={{ ...TYPE.number, fontSize: { xs: 48, md: 60 }, whiteSpace: 'nowrap' }}>
+      <Typography component="p" sx={{ ...TYPE.number, fontSize: { xs: 60, md: 76 }, whiteSpace: 'nowrap' }}>
         {weather.temp_f != null ? weather.temp_f.toFixed(1) : '--'}
         <Box component="span" sx={{ fontSize: 22, fontWeight: 500, letterSpacing: 0, color: NIGHT.mute, ml: '4px' }}>°F</Box>
       </Typography>
@@ -55,6 +62,15 @@ const Outside = ({ weather, onOpen }) => {
       }}>
         Outdoor chart
       </Button>
+      <Box sx={{ flex: '1 1 100%', minWidth: 0 }}>
+        <DayLine series={series} since={nowSec - 86400} until={nowSec} color={NIGHT.plaster} ready={historyReady} height={72} dark />
+        {vs.length > 1 && (
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 2, mt: 1, fontSize: 14, color: NIGHT.mute }}>
+            <span>Last 24 hours</span>
+            <span>{`Low ${Math.round(Math.min(...vs))}°, high ${Math.round(Math.max(...vs))}°`}</span>
+          </Box>
+        )}
+      </Box>
     </Box>
   );
 };
@@ -267,12 +283,12 @@ const Overview = ({ latest, comfortDefaults, historical = [], historyReady = tru
         />
       )}
 
-      <Box sx={{ maxWidth: 1280, width: '100%', boxSizing: 'border-box', mx: 'auto', px: { xs: 2, md: 4 }, pt: { xs: 3, md: 5 }, pb: 2 }}>
+      <Box sx={{ ...PAGE, pt: { xs: 3, md: 5 }, pb: 2 }}>
         {orderedSensors.length > 0 && (
           <Box component="section" aria-labelledby="sensors-title">
             <Box sx={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 2, mb: 2 }}>
               <Box>
-                <Typography id="sensors-title" component="h2" sx={{ ...TYPE.title, fontSize: { xs: 22, md: 26 }, color: C.ink }}>
+                <Typography id="sensors-title" component="h2" sx={{ ...TYPE.title, fontSize: { xs: 24, md: 32 }, color: C.ink }}>
                   Temperature sensors
                 </Typography>
                 <Typography sx={{ mt: 0.5, fontSize: 14, lineHeight: 1.45, color: C.mute }}>
@@ -288,7 +304,7 @@ const Overview = ({ latest, comfortDefaults, historical = [], historyReady = tru
                 sx={{ flex: 'none', fontSize: '14px' }}
               />
             </Box>
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(auto-fill, minmax(240px, 1fr))' }, gap: { xs: 1.5, sm: 2 } }}>
+            <Box sx={CARD_GRID}>
               {orderedSensors.map(([sensorName, config], index) => (
                 <Box key={sensorName} data-sensor-card sx={{ minWidth: 0 }}>
                   <SensorCard
@@ -320,7 +336,7 @@ const Overview = ({ latest, comfortDefaults, historical = [], historyReady = tru
           </Box>
         )}
 
-        {weatherData && <Outside weather={weatherData} onOpen={() => onOpenChart('outdoor_temp')} />}
+        {weatherData && <Outside weather={weatherData} historical={historical} historyReady={historyReady} nowSec={nowSec} onOpen={() => onOpenChart('outdoor_temp')} />}
       </Box>
     </>
   );

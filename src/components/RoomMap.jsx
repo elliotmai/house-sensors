@@ -15,7 +15,9 @@ import {
   roomsFromSensors, poolSensorsOf, averageOf, roomRange, toneOf, houseGeometry, snapshotAt, trendOf, houseSummary, shortNames,
 } from '../config/house';
 import { PALETTE } from './houseCanvas';
-import { MOTION, RADIUS, SPACE, TYPE } from '../config/theme.js';
+import HouseScale from './HouseScale';
+import { resolveComfort } from '../config/comfort';
+import { HOME_SPLIT, MOTION, PAGE, RADIUS, SPACE, TYPE } from '../config/theme.js';
 
 /**
  * Home's opening section: the house in one sentence, its average, and its
@@ -194,8 +196,8 @@ const RoomMap = ({ sensors, latest, historical, historyReady = true, defaults, o
 
   return (
     <Box component="section" aria-label="House" sx={{ bgcolor: PALETTE.night, backgroundImage: `radial-gradient(90% 85% at 0% 0%, ${lean}, transparent 70%)`, color: PALETTE.plaster }}>
-      <Box sx={{ maxWidth: 1280, mx: 'auto', boxSizing: 'border-box', px: { xs: 2, md: 4 }, pt: { xs: 3, md: 5 }, pb: { xs: 2.5, md: 5 },
-        display: 'grid', gridTemplateColumns: wide ? '320px minmax(0, 1fr)' : 'minmax(0, 1fr)', gap: wide ? SPACE.xl : SPACE.lg, alignItems: 'start' }}>
+      <Box sx={{ ...PAGE, pt: { xs: 3, md: 5 }, pb: { xs: 2.5, md: 5 },
+        display: 'grid', gridTemplateColumns: wide ? HOME_SPLIT : 'minmax(0, 1fr)', gap: wide ? SPACE.xl : SPACE.lg, alignItems: 'start' }}>
 
         {wide && sheet ? (
           <Box component="aside" aria-label="Room details" sx={{ bgcolor: PALETTE.wall, borderRadius: RADIUS.panel, border: `1px solid ${PALETTE.line}`, minWidth: 0 }}>
@@ -204,10 +206,10 @@ const RoomMap = ({ sensors, latest, historical, historyReady = true, defaults, o
         ) : (
           <Box sx={{ minWidth: 0, display: 'grid', gridTemplateColumns: wide ? 'minmax(0, 1fr)' : { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' }, columnGap: SPACE.xl, alignItems: 'end' }}>
             <Box>
-              <Typography component="h1" sx={{ ...TYPE.headline, fontSize: { xs: 32, md: 40 } }}>{summary.text}</Typography>
+              <Typography component="h1" sx={{ ...TYPE.headline, fontSize: { xs: 36, md: 44 } }}>{summary.text}</Typography>
               {houseAvg != null && (
                 <Box sx={{ mt: { xs: 2.5, md: 4 } }}>
-                  <Typography component="p" sx={{ ...TYPE.number, fontSize: { xs: 76, md: 96 }, letterSpacing: '-0.045em' }}>
+                  <Typography component="p" sx={{ ...TYPE.number, fontSize: { xs: 84, md: 112 }, letterSpacing: '-0.045em' }}>
                     {houseAvg.toFixed(1)}
                     <Box component="span" sx={{ fontSize: { xs: 26, md: 32 }, fontWeight: 500, letterSpacing: 0, color: PALETTE.mute, ml: '6px' }}>°F</Box>
                   </Typography>
@@ -215,6 +217,7 @@ const RoomMap = ({ sensors, latest, historical, historyReady = true, defaults, o
                   {versusText && <Typography sx={{ fontSize: 14, color: PALETTE.mute }}>{versusText}</Typography>}
                 </Box>
               )}
+              {rooms.length > 0 && <HouseScale rooms={rooms} range={resolveComfort(null, defaults)} outsideF={outsideF} />}
               {summary.silent > 0 && summary.total > 0 && (
                 <Typography sx={{ mt: 1, fontSize: 14, color: PALETTE.mute }}>
                   {`${summary.silent} room${summary.silent === 1 ? ' has' : 's have'} no signal`}
@@ -272,7 +275,7 @@ const RoomMap = ({ sensors, latest, historical, historyReady = true, defaults, o
                       <Typography component="span" sx={{ ...TYPE.number, fontSize: { xs: 24, md: 30 }, color: PALETTE.plaster, fontVariantNumeric: 'tabular-nums' }}>
                         {temp}
                       </Typography>
-                      <Typography component="span" sx={{ fontSize: 12, fontWeight: 600, color: TONE_COLOR[r?.tone || 'none'] }}>
+                      <Typography component="span" sx={{ fontSize: 12.5, fontWeight: 600, color: PALETTE.plaster }}>
                         {word}
                       </Typography>
                     </ButtonBase>

@@ -28,23 +28,21 @@ const rr = (ctx, x, y, w, h, r) => {
   ctx.closePath();
 };
 
-/** A soft radial glow inside one rectangle (no blur filter). */
+/** The room's temperature, strongest on the right: the words sit on the left, where it stays dark. */
 const glow = (ctx, x, y, w, h, color, alpha) => {
-  const cx = x + w / 2;
-  const cy = y + h / 2;
-  const r = Math.max(w, h) * 0.75;
-  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
-  g.addColorStop(0, rgba(color, alpha));
-  g.addColorStop(1, rgba(color, 0));
+  const g = ctx.createLinearGradient(x, y, x + w, y + h * 0.4);
+  g.addColorStop(0, rgba(color, alpha * 0.25));
+  g.addColorStop(0.5, rgba(color, alpha * 0.45));
+  g.addColorStop(1, rgba(color, alpha));
   ctx.fillStyle = g;
   ctx.fillRect(x, y, w, h);
 };
 
-/** Small snowflake at each corner of a room, for a cold room. */
+/** A small snowflake at the right edge of a cold room. */
 const frostCorners = (ctx, x, y, w, h) => {
   const arm = Math.min(w, h) * 0.07;
-  // Top-right and mid-right only: the corners on the left carry the room name and text.
-  const corners = [[x + w - 7, y + 7], [x + w - 7, y + h / 2]];
+  // Mid-right only: the left side carries the room name and text.
+  const corners = [[x + w - 14, y + h / 2]];
   ctx.strokeStyle = rgba(PALETTE.frost, 0.7);
   ctx.lineWidth = 1;
   corners.forEach(([cx, cy]) => {
@@ -76,10 +74,13 @@ const hatch = (ctx, x, y, w, h) => {
 };
 
 const drawRoom = (ctx, box, W, H) => {
-  const x = box.left * W + 1.5;
-  const y = box.top * H + 1.5;
-  const w = box.width * W - 3;
-  const h = box.height * H - 3;
+  const x = box.left * W + 2.5;
+  const y = box.top * H + 2.5;
+  const w = box.width * W - 5;
+  const h = box.height * H - 5;
+  ctx.save();
+  rr(ctx, x, y, w, h, 10);
+  ctx.clip();
   ctx.fillStyle = PALETTE.wall;
   ctx.fillRect(x, y, w, h);
   if (box.tone === 'none') {
@@ -92,9 +93,11 @@ const drawRoom = (ctx, box, W, H) => {
   } else {
     glow(ctx, x, y, w, h, PALETTE.frost, 0.07);
   }
-  ctx.strokeStyle = rgba(PALETTE.plaster, 0.5);
+  ctx.restore();
+  ctx.strokeStyle = rgba(PALETTE.plaster, 0.4);
   ctx.lineWidth = 1.5;
-  ctx.strokeRect(x, y, w, h);
+  rr(ctx, x, y, w, h, 10);
+  ctx.stroke();
 };
 
 const drawSky = (ctx, sky, W, H, cloudy) => {

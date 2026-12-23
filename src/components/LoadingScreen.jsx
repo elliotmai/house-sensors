@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Box, Typography } from '@mui/material';
-import { C, MOTION, NIGHT, RADIUS, SHADOW, TYPE } from '../config/theme.js';
+import HouseOutline from './HouseOutline';
+import { C, CARD_GRID, HOME_SPLIT, MOTION, NIGHT, PAGE, RADIUS, SHADOW, TYPE } from '../config/theme.js';
 
 /**
  * Home's own shape while the first readings load, so nothing jumps when they
  * arrive. It never shows a temperature: there isn't one yet.
  */
 const Block = ({ dark = false, sx }) => (
-  <Box sx={{ borderRadius: RADIUS.control, bgcolor: dark ? NIGHT.wall2 : 'rgba(28, 48, 40, 0.09)', animation: MOTION.pulse, ...sx }} />
+  <Box sx={{ borderRadius: RADIUS.control, bgcolor: dark ? NIGHT.wall2 : 'rgba(28, 48, 40, 0.1)', animation: MOTION.pulse, ...sx }} />
 );
 
 const LoadingScreen = () => {
@@ -20,29 +21,34 @@ const LoadingScreen = () => {
   return (
     <Box aria-busy="true">
       <Box sx={{ bgcolor: NIGHT.night, color: NIGHT.plaster }}>
-        <Box sx={{
-          maxWidth: 1280, mx: 'auto', boxSizing: 'border-box', px: { xs: 2, md: 4 }, py: { xs: 3, md: 5 }, display: 'grid', gap: { xs: 3, md: 5 },
-          '@media (min-width:1024px)': { gridTemplateColumns: '320px minmax(0, 1fr)' },
-        }}>
+        <Box sx={{ ...PAGE, py: { xs: 3, md: 5 }, display: 'grid', gap: { xs: 3, md: 5 }, '@media (min-width:1024px)': { gridTemplateColumns: HOME_SPLIT } }}>
           <Box role="status">
-            <Typography component="h1" sx={{ ...TYPE.headline, fontSize: { xs: 30, md: 38 } }}>
+            <Typography component="h1" sx={{ ...TYPE.headline, fontSize: { xs: 36, md: 44 } }}>
               Connecting to your sensors…
             </Typography>
-            <Typography sx={{ mt: 1.5, fontSize: 15, lineHeight: 1.5, color: NIGHT.mute, minHeight: 45 }}>
+            <Typography sx={{ mt: 1.5, fontSize: 16, lineHeight: 1.5, color: NIGHT.mute, minHeight: 48 }}>
               {slow ? 'This is taking longer than usual. Still trying.' : 'Getting the latest readings.'}
             </Typography>
-            <Block dark sx={{ mt: 2, width: 180, height: 76 }} />
+            <Block dark sx={{ mt: 2, width: 200, height: { xs: 72, md: 88 } }} />
+            <Block dark sx={{ mt: 4, height: 14, borderRadius: RADIUS.pill }} />
           </Box>
-          <Block dark sx={{ borderRadius: RADIUS.panel, aspectRatio: { xs: '1 / 1', sm: '4 / 3', md: '3 / 2' } }} />
+          <Box sx={{ borderRadius: RADIUS.panel, bgcolor: NIGHT.deep, border: `1px solid ${NIGHT.line}`, aspectRatio: { xs: '1 / 1', sm: '4 / 3', md: '3 / 2' }, display: 'grid', placeItems: 'center' }}>
+            <Box sx={{ width: '78%', animation: MOTION.pulse }}><HouseOutline /></Box>
+          </Box>
         </Box>
       </Box>
-      <Box sx={{ maxWidth: 1280, mx: 'auto', boxSizing: 'border-box', px: { xs: 2, md: 4 }, py: { xs: 3, md: 5 }, display: 'grid', gap: { xs: 1.5, sm: 2 }, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(auto-fill, minmax(240px, 1fr))' } }}>
+      <Box sx={{ ...PAGE, ...CARD_GRID, py: { xs: 3, md: 5 } }}>
         {[0, 1, 2, 3, 4, 5].map((i) => (
-          <Box key={i} sx={{ p: 2, borderRadius: RADIUS.card, bgcolor: C.surface, boxShadow: SHADOW.rest }}>
-            <Block sx={{ width: '65%', height: 16 }} />
-            <Block sx={{ width: '80%', height: 42, mt: 2.5 }} />
-            <Block sx={{ height: 8, mt: 4 }} />
-            <Block sx={{ height: 44, mt: 2 }} />
+          <Box key={i} sx={{ borderRadius: RADIUS.panel, overflow: 'hidden', bgcolor: C.surface, boxShadow: SHADOW.rest }}>
+            <Box sx={{ p: { xs: '14px', sm: '20px' }, bgcolor: '#E3E7E5' }}>
+              <Block sx={{ width: '65%', height: 18 }} />
+              <Block sx={{ width: '80%', height: { xs: 42, sm: 60 }, mt: 5 }} />
+              <Block sx={{ width: '55%', height: 18, mt: 1.5 }} />
+            </Box>
+            <Box sx={{ p: { xs: '14px', sm: '20px' } }}>
+              <Block sx={{ height: 8 }} />
+              <Block sx={{ height: 48, mt: 4 }} />
+            </Box>
           </Box>
         ))}
       </Box>
