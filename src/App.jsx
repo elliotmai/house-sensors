@@ -131,7 +131,6 @@ function App() {
       setData(prev => ({
         ...prev,
         historical: background.historical,
-        historyRange: selectedRange,
         logs: background.logs,
       }));
     } catch (err) {
@@ -196,7 +195,6 @@ function App() {
           onRangeChange={handleRangeChange}
           focus={chartFocus}
           historyReady={historyReady}
-          loadedRange={data.historyRange}
         />;
       case 2:
         return <Stats sensorConfig={data.sensorConfig} latest={data.latest} comfortDefaults={data.comfortDefaults} />;
