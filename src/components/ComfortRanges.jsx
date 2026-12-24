@@ -1,5 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Box, Button, Card, CardContent, MenuItem, Snackbar, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, ButtonBase, Collapse, IconButton, Snackbar, TextField, Typography } from '@mui/material';
+import Add from '@mui/icons-material/Add';
+import Remove from '@mui/icons-material/Remove';
+import Check from '@mui/icons-material/Check';
+import ExpandMore from '@mui/icons-material/ExpandMore';
+import { RangeBand } from './RangeBand';
+import { panel, pill } from './pageParts.jsx';
 import {
   fetchComfortDefaults, saveComfortDefaults, updateSensorConfig,
 } from '../services/api';
@@ -7,7 +13,7 @@ import {
   DEFAULT_COMFORT, parseComfortDefaults, resolveComfort, describeComfort,
   countInheriting, countOwnRange, isValidRange,
 } from '../config/comfort';
-import { C } from '../config/theme.js';
+import { C, MOTION, RADIUS, TYPE } from '../config/theme.js';
 
 const GROUP_LABEL = { house: 'House rooms', pool: 'Pool' };
 
@@ -22,6 +28,11 @@ const ComfortRanges = ({ sensorConfig, canEdit, onRefresh }) => {
   const [undo, setUndo] = useState(null); // { previous, message } after a default change
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [refused, setRefused] = useState(false); // is the message about something not saved?
+  const [done, setDone] = useState(null); // which Save button just worked
+  const [showOff, setShowOff] = useState(false);
+  const report = (text, bad = false) => { setMessage(text); setRefused(bad); };
+  const flash = (key) => { setDone(key); setTimeout(() => setDone(null), 2500); };
 
   useEffect(() => {
     let live = true;
@@ -44,16 +55,18 @@ const ComfortRanges = ({ sensorConfig, canEdit, onRefresh }) => {
     try {
       await saveComfortDefaults(next);
       setDefaults(next);
+      setMessage('');
+      setDraft({ house: { min: String(next.house.min), max: String(next.house.max) }, pool: { min: String(next.pool.min), max: String(next.pool.max) } });
       const moved = ['house', 'pool'].reduce((n, g) => n + (previous[g].min !== next[g].min || previous[g].max !== next[g].max
         ? countInheriting(sensorConfig, g, next) : 0), 0);
       const own = countOwnRange(sensorConfig);
       const message = `${prefix} ${moved} ${moved === 1 ? 'room' : 'rooms'}, ${own} keep${own === 1 ? 's' : ''} their own.`;
       setUndo(undoable ? { previous, message } : null);
-      if (!undoable) setMessage(message);
+      if (!undoable) report(message);
       if (onRefresh) onRefresh();
     } catch (error) {
       console.error('Saving comfort defaults failed:', error);
-      setMessage('Could not save the comfort range. Try again.');
+      report('Could not save the comfort range. Try again.', true);
     } finally {
       setBusy(false);
     }
@@ -80,7 +93,7 @@ const ComfortRanges = ({ sensorConfig, canEdit, onRefresh }) => {
       const min = Number(d.min);
       const max = Number(d.max);
       if (!isValidRange(min, max)) {
-        setMessage(`${cfg.displayName || id}: enter a min below max, between 32 and 120 °F.`);
+        report(`${cfg.displayName || id}: enter a min below max, between 32 and 120 °F.`, true);
         return;
       }
       patch = { comfortMin: min, comfortMax: max };
@@ -90,116 +103,144 @@ const ComfortRanges = ({ sensorConfig, canEdit, onRefresh }) => {
     setBusy(false);
     if (ok) {
       setSensorDraft((s) => ({ ...s, [id]: undefined }));
-      setMessage(`${cfg.displayName || id} comfort range saved.`);
+      report(`${cfg.displayName || id} comfort range saved.`);
+      flash(id);
       if (onRefresh) onRefresh();
     } else {
-      setMessage(`Could not save ${cfg.displayName || id}. Try again.`);
+      report(`Could not save ${cfg.displayName || id}. Try again.`, true);
     }
   };
 
-  return (
-    <Card sx={{ boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)', mb: 2 }}>
-      <CardContent>
-        <Typography variant="h6" sx={{ fontSize: '17px', fontWeight: 600, color: C.ink, mb: 0.5 }}>
-          Comfort ranges
-        </Typography>
-        <Typography variant="body2" sx={{ color: C.mute, mb: 2, maxWidth: '65ch' }}>
-          A room is too cold below its range and too warm above it. Each sensor uses its group default unless you give it its own range.
-        </Typography>
+  const on = sensors.filter(([, cfg]) => cfg.enabled !== false);
+  const off = sensors.filter(([, cfg]) => cfg.enabled === false);
+  const step = (group, side, by) => setDraft((d) => ({ ...d, [group]: { ...d[group], [side]: String((Number(d[group][side]) || 0) + by) } }));
+  const saveSx = { minHeight: 44, borderRadius: RADIUS.control, textTransform: 'none', fontWeight: 700, '&:active': { transform: 'scale(0.97)' } };
+  const field = { '& .MuiOutlinedInput-root': { borderRadius: RADIUS.control, fontSize: 16 } };
 
-        {['house', 'pool'].map((group) => (
-          <Box key={group} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, alignItems: 'center', mb: 2 }}>
-            <Typography sx={{ fontWeight: 600, minWidth: 120 }}>{GROUP_LABEL[group]} default</Typography>
-            <TextField
-              size="small" type="number" label="Min °F"
-              value={draft[group].min} disabled={!canEdit || busy}
-              onChange={(e) => setDraft((d) => ({ ...d, [group]: { ...d[group], min: e.target.value } }))}
-              inputProps={{ inputMode: 'numeric', min: 32, max: 120 }}
-              sx={{ width: 110 }}
-            />
-            <TextField
-              size="small" type="number" label="Max °F"
-              value={draft[group].max} disabled={!canEdit || busy}
-              onChange={(e) => setDraft((d) => ({ ...d, [group]: { ...d[group], max: e.target.value } }))}
-              inputProps={{ inputMode: 'numeric', min: 32, max: 120 }}
-              sx={{ width: 110 }}
-            />
-            <Button
-              variant="outlined" disabled={!canEdit || busy || !draftValid(group)}
-              aria-describedby={!draftValid(group) ? `comfort-help-${group}` : undefined}
-              sx={{ minHeight: 44, minWidth: 44 }}
-              onClick={() => saveGroup(group)}
-            >
-              Save default
+  const stepper = (group, side, label) => (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }}>
+      <IconButton aria-label={`Lower ${GROUP_LABEL[group]} ${side}`} disabled={!canEdit || busy} onClick={() => step(group, side, -1)} sx={{ width: 44, height: 44 }}><Remove fontSize="small" /></IconButton>
+      <TextField
+        size="small" type="number" label={label}
+        value={draft[group][side]} disabled={!canEdit || busy}
+        onChange={(e) => setDraft((d) => ({ ...d, [group]: { ...d[group], [side]: e.target.value } }))}
+        slotProps={{ htmlInput: { inputMode: 'numeric', min: 32, max: 120, 'aria-label': `${GROUP_LABEL[group]} ${label}` } }}
+        sx={{ ...field, width: 86 }}
+      />
+      <IconButton aria-label={`Raise ${GROUP_LABEL[group]} ${side}`} disabled={!canEdit || busy} onClick={() => step(group, side, 1)} sx={{ width: 44, height: 44 }}><Add fontSize="small" /></IconButton>
+    </Box>
+  );
+
+  const row = ([id, cfg]) => {
+    const resolved = resolveComfort(cfg, defaults);
+    const d = sensorDraft[id] || { min: String(resolved.min), max: String(resolved.max) };
+    const mode = resolved.source === 'custom' ? 'custom' : resolved.source;
+    const custom = mode === 'custom' || !!sensorDraft[id];
+    const name = cfg.displayName || id;
+    return (
+      <Box key={id} sx={{ ...panel, borderRadius: RADIUS.card, p: 1.5, minWidth: 0 }}>
+        <Typography component="h3" sx={{ ...TYPE.title, fontSize: 16, overflowWrap: 'anywhere' }}>{name}</Typography>
+        <Typography sx={{ fontSize: 13, color: C.mute, mb: 1 }}>{describeComfort(resolved)}</Typography>
+        <RangeBand min={d.min} max={d.max} color={resolved.source === 'pool' ? C.cool : C.ok} />
+        <TextField
+          select fullWidth size="small" label="Range" value={sensorDraft[id] ? 'custom' : mode} disabled={!canEdit || busy}
+          slotProps={{ select: { native: true }, htmlInput: { 'aria-label': `Range for ${name}` } }}
+          onChange={(e) => {
+            const v = e.target.value;
+            if (v === 'custom') setSensorDraft((s) => ({ ...s, [id]: { min: String(resolved.min), max: String(resolved.max) } }));
+            else { setSensorDraft((s) => ({ ...s, [id]: undefined })); saveSensorRange(id, cfg, v); }
+          }}
+          sx={{ ...field, mt: 1.75 }}
+        >
+          <option value="house">Use house range</option>
+          <option value="pool">Use pool range</option>
+          <option value="custom">Custom range</option>
+        </TextField>
+        <Collapse in={custom} unmountOnExit>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, pt: 1.5 }}>
+            {['min', 'max'].map((side) => (
+              <TextField key={side} size="small" type="number" label={side === 'min' ? 'Min °F' : 'Max °F'} value={d[side]} disabled={!canEdit || busy}
+                onChange={(e) => setSensorDraft((s) => ({ ...s, [id]: { ...d, [side]: e.target.value } }))}
+                slotProps={{ htmlInput: { inputMode: 'numeric', 'aria-label': `${name} ${side}` } }}
+                sx={{ ...field, flex: '1 1 70px' }} />
+            ))}
+            <Button variant="outlined" disabled={!canEdit || busy} startIcon={done === id ? <Check /> : null} sx={{ ...saveSx, flex: '1 1 110px' }}
+              onClick={() => saveSensorRange(id, cfg, 'custom')}>
+              {done === id ? 'Saved' : 'Save range'}
             </Button>
-            {!draftValid(group) && (
-              <Typography id={`comfort-help-${group}`} variant="caption" sx={{ color: C.mute }}>
-                Enter a min below max, between 32 and 120 °F.
-              </Typography>
-            )}
           </Box>
-        ))}
+        </Collapse>
+      </Box>
+    );
+  };
+  const grid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))', gap: 1.5, alignItems: 'start' };
 
-        {undo && (
-          <Snackbar
-            open
-            onClose={() => setUndo(null)}
-            message={undo.message}
-            action={<Button color="inherit" onClick={undoLast} sx={{ minHeight: 44 }}>Undo</Button>}
-          />
-        )}
+  return (
+    <Box>
+      <Typography component="h2" sx={{ ...TYPE.title, fontSize: 22, color: C.ink, mb: 0.75 }}>Comfort ranges</Typography>
+      <Typography sx={{ fontSize: 14, lineHeight: 1.5, color: C.mute, mb: 1.5, maxWidth: '65ch' }}>
+        A room is too cold below its range and too warm above it. Each sensor uses its group default unless you give it its own range.
+        {!canEdit && ' Only a signed-in household owner can change these.'}
+      </Typography>
 
-        <Box sx={{ borderTop: '1px solid rgba(0, 0, 0, 0.08)', pt: 2 }}>
-          {sensors.length === 0 && (
-            <Typography variant="body2" sx={{ color: C.mute }}>No sensors yet.</Typography>
-          )}
-          {sensors.map(([id, cfg]) => {
-            const resolved = resolveComfort(cfg, defaults);
-            const d = sensorDraft[id] || { min: String(resolved.min), max: String(resolved.max) };
-            const mode = resolved.source === 'custom' ? 'custom' : resolved.source;
-            return (
-              <Box key={id} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', py: 1.25, borderBottom: '1px solid rgba(0, 0, 0, 0.06)' }}>
-                <Box sx={{ flex: '1 1 160px', minWidth: 0 }}>
-                  <Typography sx={{ fontWeight: 600 }}>{cfg.displayName || id}</Typography>
-                  <Typography variant="body2" sx={{ color: C.mute }}>{describeComfort(resolved)}</Typography>
-                </Box>
-                <TextField
-                  select size="small" label="Range" value={mode} disabled={!canEdit || busy}
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    if (v === 'custom') setSensorDraft((s) => ({ ...s, [id]: { min: String(resolved.min), max: String(resolved.max) } }));
-                    else saveSensorRange(id, cfg, v);
-                  }}
-                  sx={{ width: { xs: '100%', sm: 190 } }}
-                >
-                  <MenuItem value="house">Use house range</MenuItem>
-                  <MenuItem value="pool">Use pool range</MenuItem>
-                  <MenuItem value="custom">Custom range</MenuItem>
-                </TextField>
-                {(mode === 'custom' || sensorDraft[id]) && (
-                  <>
-                    <TextField size="small" type="number" label="Min °F" value={d.min} disabled={!canEdit || busy}
-                      onChange={(e) => setSensorDraft((s) => ({ ...s, [id]: { ...d, min: e.target.value } }))}
-                      sx={{ width: 100 }} />
-                    <TextField size="small" type="number" label="Max °F" value={d.max} disabled={!canEdit || busy}
-                      onChange={(e) => setSensorDraft((s) => ({ ...s, [id]: { ...d, max: e.target.value } }))}
-                      sx={{ width: 100 }} />
-                    <Button variant="outlined" disabled={!canEdit || busy} sx={{ minHeight: 44 }}
-                      onClick={() => saveSensorRange(id, cfg, 'custom')}>
-                      Save range
-                    </Button>
-                  </>
-                )}
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 1.5, mb: 1.5 }}>
+        {['house', 'pool'].map((group) => {
+          const changed = draft[group].min !== String(defaults[group].min) || draft[group].max !== String(defaults[group].max);
+          const loading = draft[group].min === '' && draft[group].max === '';
+          return (
+            <Box key={group} sx={{ ...panel, p: 2 }}>
+              <Typography component="h3" sx={{ ...TYPE.title, fontSize: 17, mb: 0.25 }}>{GROUP_LABEL[group]} default</Typography>
+              <Typography sx={{ ...TYPE.number, fontSize: 34, color: group === 'pool' ? C.cool : C.ok, mb: 1.25 }}>
+                {draft[group].min || '--'}–{draft[group].max || '--'}°
+              </Typography>
+              <RangeBand min={draft[group].min} max={draft[group].max} color={group === 'pool' ? C.cool : C.ok} />
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 2, rowGap: 1.5, mt: 2 }}>
+                {stepper(group, 'min', 'Min °F')}
+                {stepper(group, 'max', 'Max °F')}
               </Box>
-            );
-          })}
-        </Box>
+              <Button
+                fullWidth variant={changed ? 'contained' : 'outlined'} disableElevation disabled={!canEdit || busy || !draftValid(group)}
+                aria-describedby={!draftValid(group) && !loading ? `comfort-help-${group}` : undefined}
+                sx={{ ...saveSx, mt: 1.5 }} onClick={() => saveGroup(group)}
+              >
+                Save default
+              </Button>
+              {!draftValid(group) && !loading && (
+                <Typography id={`comfort-help-${group}`} sx={{ fontSize: 13, color: C.warn, mt: 0.75 }}>
+                  Enter a min below max, between 32 and 120 °F.
+                </Typography>
+              )}
+            </Box>
+          );
+        })}
+      </Box>
 
-        {message && (
-          <Typography role="status" variant="body2" sx={{ mt: 1.5, color: C.ink }}>{message}</Typography>
-        )}
-      </CardContent>
-    </Card>
+      {undo && (
+        <Snackbar
+          open
+          onClose={() => setUndo(null)}
+          message={undo.message}
+          sx={{ bottom: { xs: 80 } }}
+          action={<Button color="inherit" onClick={undoLast} sx={{ minHeight: 44 }}>Undo</Button>}
+        />
+      )}
+
+      {message && (
+        <Alert role={refused ? 'alert' : 'status'} severity={refused ? 'error' : 'success'} sx={{ mb: 1.5, borderRadius: RADIUS.control }}>{message}</Alert>
+      )}
+
+      {sensors.length === 0 && <Typography sx={{ fontSize: 14, color: C.mute }}>No sensors yet.</Typography>}
+      <Box sx={grid}>{on.map(row)}</Box>
+      {off.length > 0 && (
+        <>
+          <ButtonBase onClick={() => setShowOff((v) => !v)} aria-expanded={showOff} sx={{ ...pill(false), mt: 2, mb: 1.5, gap: 0.5 }}>
+            Ranges for turned-off sensors ({off.length})
+            <ExpandMore aria-hidden="true" sx={{ transform: showOff ? 'rotate(180deg)' : 'none', transition: `transform ${MOTION.base} ${MOTION.ease}` }} />
+          </ButtonBase>
+          <Collapse in={showOff} unmountOnExit><Box sx={{ ...grid, p: '2px' }}>{off.map(row)}</Box></Collapse>
+        </>
+      )}
+    </Box>
   );
 };
 

@@ -1,0 +1,28 @@
+{
+  "name": "Home lines up every room on one scale and shows the outdoor day",
+  "steps": [
+    {
+      "do": "open",
+      "path": "/"
+    },
+    {
+      "do": "press",
+      "name": "Got it"
+    },
+    {
+      "do": "see",
+      "text": "Temperature sensors"
+    },
+    {
+      "do": "see",
+      "text": "Last 24 hours"
+    },
+    {
+      "do": "reload"
+    },
+    {
+      "do": "see",
+      "text": "Last 24 hours"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "house-sensors",
+  "screens": [
+    {
+      "name": "Home",
+      "path": "/"
+    }
+  ],
+  "start": "npx vite --port $PORT --strictPort --host 127.0.0.1",
+  "hot": true
+}

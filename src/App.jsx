@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useRef, useCallback } from 'react';
 import {
   Box,
   AppBar,
@@ -7,30 +7,46 @@ import {
   BottomNavigation,
   BottomNavigationAction,
   Alert,
+  Button,
   ButtonBase,
   useMediaQuery
 } from '@mui/material';
-import {
-  Home,
-  ShowChart,
-  Insights,
-  ListAlt,
-  Settings as SettingsIcon,
-} from '@mui/icons-material';
+import Home from '@mui/icons-material/Home';
+import ShowChart from '@mui/icons-material/ShowChart';
+import Insights from '@mui/icons-material/Insights';
+import ListAlt from '@mui/icons-material/ListAlt';
+import SettingsIcon from '@mui/icons-material/Settings';
 import Overview from './components/Overview';
-import Trends from './components/Trends';
-import Stats from './components/Stats';
-import Logs from './components/Logs';
-import Settings from './components/Settings';
 import LoadingScreen from './components/LoadingScreen';
+import StateMessage from './components/StateMessage';
 import WhatsNew from './components/WhatsNew';
 import { fetchInitialData, fetchBackgroundData, countReportingSensors, fetchComfortDefaults } from './services/api';
 import { parseComfortDefaults, DEFAULT_COMFORT } from './config/comfort';
 import { setSensorConfig, getEnabledSensors } from './config/settingsUtils';
 import { CONFIG } from './config/config';
+import CloudOff from '@mui/icons-material/CloudOff';
 import logo from './house-weather-logo-minimal.svg';
 import './App.css';
-import { C } from './config/theme.js';
+import { C, MOTION, NIGHT, RADIUS, TYPE } from './config/theme.js';
+
+// Home opens first and the other screens (with the big chart library) follow
+// right behind it, so the first readings don't wait for charts nobody asked for yet.
+const loadScreen = {
+  Trends: () => import('./components/Trends'),
+  Stats: () => import('./components/Stats'),
+  Logs: () => import('./components/Logs'),
+  Settings: () => import('./components/Settings'),
+};
+const Unavailable = () => (
+  <StateMessage role="alert" Icon={CloudOff} title="This screen didn’t load" action="Reload" onAction={() => window.location.reload()}>
+    Check that you’re online, then reload the app.
+  </StateMessage>
+);
+const screen = (load) => lazy(() => load().catch(() => ({ default: Unavailable })));
+const Trends = screen(loadScreen.Trends);
+const Stats = screen(loadScreen.Stats);
+const Logs = screen(loadScreen.Logs);
+const Settings = screen(loadScreen.Settings);
 
 /** "3 days" / "4 hours" / "25 minutes" — for how long sensors have been quiet. */
 // The five screens, in order (the tab index is the position here).
@@ -50,6 +66,12 @@ const RAIL = 232;
 // screens the menu runs along the top as the app's single header instead.
 const FRAMED = typeof window !== 'undefined' && window.parent !== window;
 const TOPBAR = 60;
+
+// Warnings and errors share one look that reads on the dark top of Home and the light screens.
+const NOTICE = {
+  borderRadius: RADIUS.control, bgcolor: C.warmTint, color: '#5E1F0A', fontSize: 14, lineHeight: 1.45, alignItems: 'center',
+  '& .MuiAlert-icon': { color: C.warn },
+};
 
 const formatSilence = (seconds) => {
   const days = Math.floor(seconds / 86400);
@@ -74,7 +96,10 @@ function App() {
     comfortDefaults: DEFAULT_COMFORT,
   });
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState(false); // the last refresh failed
+  const [connected, setConnected] = useState(false); // a refresh has worked at least once
+  const [historyReady, setHistoryReady] = useState(false);
+  const [retrying, setRetrying] = useState(false);
 
   // Keep the current range readable inside the interval callback without
   // re-subscribing the effect.
@@ -83,8 +108,6 @@ function App() {
 
   const refreshData = async (selectedRange = rangeRef.current) => {
     try {
-      setError(null);
-
       const initial = await fetchInitialData();
       setData(prev => ({
         ...prev,
@@ -93,19 +116,26 @@ function App() {
         diagnostics: initial.diagnostics,
       }));
       setSensorConfig(initial.sensorConfig);
+      setError(false);
+      setConnected(true);
       setLoading(false);
 
       const comfort = parseComfortDefaults(await fetchComfortDefaults());
       setData(prev => ({ ...prev, comfortDefaults: comfort }));
 
       const background = await fetchBackgroundData(selectedRange);
+      // A slow answer for a range nobody is looking at any more must not replace the current one.
+      if (selectedRange !== rangeRef.current) return;
+      setHistoryReady(true);
       setData(prev => ({
         ...prev,
         historical: background.historical,
+        historyRange: selectedRange,
         logs: background.logs,
       }));
     } catch (err) {
-      setError('Failed to load data. Please try again.');
+      console.error('Refresh failed:', err);
+      setError(true);
       setLoading(false);
     }
   };
@@ -126,6 +156,25 @@ function App() {
     return () => clearInterval(interval);
   }, []);
 
+  // Fetch the other screens once Home has its readings, so switching to them is instant.
+  useEffect(() => {
+    if (connected) Object.values(loadScreen).forEach((load) => load().catch(() => {}));
+  }, [connected]);
+
+  const retry = async () => {
+    setRetrying(true);
+    if (!connected) setLoading(true);
+    await refreshData();
+    setRetrying(false);
+  };
+
+  // Trends and its charts ask for their own ranges; Home always shows the last week.
+  const goTo = (tab, focus = null) => {
+    if (tab === 0) handleRangeChange('7d');
+    setChartFocus(focus);
+    setCurrentTab(tab);
+  };
+
   const renderTabContent = () => {
     switch (currentTab) {
       case 0:
@@ -134,12 +183,17 @@ function App() {
           historical={data.historical}
           comfortDefaults={data.comfortDefaults}
           onRefresh={refreshData}
-          onOpenChart={(key) => { setChartFocus(key); setCurrentTab(1); }}
+          historyReady={historyReady}
+          onOpenChart={(key) => { goTo(1, key); window.scrollTo(0, 0); }}
+          onOpenSettings={() => goTo(4)}
         />;
       case 1:
         return <Trends
           latest={data.latest}
           historical={data.historical}
+          historyRange={data.historyRange}
+          failed={error}
+          onRetry={retry}
           comfortDefaults={data.comfortDefaults}
           onRangeChange={handleRangeChange}
           focus={chartFocus}
@@ -147,7 +201,7 @@ function App() {
       case 2:
         return <Stats sensorConfig={data.sensorConfig} latest={data.latest} comfortDefaults={data.comfortDefaults} />;
       case 3:
-        return <Logs logs={data.logs} />;
+        return <Logs logs={data.logs} loading={!historyReady} onRetry={refreshData} />;
       case 4:
         return <Settings sensorConfig={data.sensorConfig} latest={data.latest} onRefresh={refreshData} />;
       default:
@@ -161,7 +215,7 @@ function App() {
   // sensor data). Surface that instead of showing silently stale numbers.
   const lastReadingSec = data.latest?.unix_timestamp || null;
   const minsAgo = lastReadingSec ? Math.round((Date.now() / 1000 - lastReadingSec) / 60) : null;
-  const piOffline = !loading && (!lastReadingSec || minsAgo > CONFIG.PI_SILENT_AFTER_MINS);
+  const piOffline = connected && !loading && (!lastReadingSec || minsAgo > CONFIG.PI_SILENT_AFTER_MINS);
 
   // The heartbeat and the sensors are separate failures: the Pi can keep
   // writing rows (and weather) for weeks while not one sensor reports. That
@@ -172,14 +226,10 @@ function App() {
   const reportingSensors = countReportingSensors(data.latest, data.sensorConfig);
   const lastSensorSec = Object.values(getEnabledSensors(data.sensorConfig))
     .reduce((newest, cfg) => Math.max(newest, cfg?.lastSeen || 0), 0) || null;
-  const sensorsSilent = !loading && !piOffline && reportingSensors === 0;
+  const sensorsSilent = connected && !loading && !piOffline && reportingSensors === 0;
   const sensorsSilentFor = lastSensorSec
     ? formatSilence(Date.now() / 1000 - lastSensorSec)
     : null;
-
-  if (loading) {
-    return <LoadingScreen />;
-  }
 
   return (
     <Box sx={{ pb: wide ? 0 : 8 }}>
@@ -199,7 +249,8 @@ function App() {
             gap: 0.5,
             px: 3,
             bgcolor: C.chrome,
-            borderBottom: '1px solid rgba(0, 0, 0, 0.08)',
+            color: NIGHT.plaster,
+            borderBottom: `1px solid ${NIGHT.line}`,
           } : {
             position: 'fixed',
             top: 0,
@@ -213,14 +264,15 @@ function App() {
             px: 1.5,
             pt: 'calc(var(--safe-top, 0px) + 20px)',
             bgcolor: C.chrome,
-            borderRight: '1px solid rgba(0, 0, 0, 0.08)',
+            color: NIGHT.plaster,
+            borderRight: `1px solid ${NIGHT.line}`,
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1, pb: topMenu ? 0 : 3, pr: topMenu ? 3 : 1 }}>
             {/* Inside Hive: Hive's button goes here on wide screens (the top bar, and its slot, are not shown). */}
             <span data-hive-slot hidden style={{ marginRight: '2px' }} />
             <img src={logo} alt="" style={{ height: 30, width: 30 }} />
-            <Typography sx={{ fontSize: '19px', fontWeight: 700, letterSpacing: '-0.5px', color: C.ink }}>
+            <Typography sx={{ ...TYPE.title, fontSize: '18px', whiteSpace: 'nowrap' }}>
               House Sensors
             </Typography>
           </Box>
@@ -229,21 +281,21 @@ function App() {
             return (
               <ButtonBase
                 key={label}
-                onClick={() => { setChartFocus(null); setCurrentTab(i); }}
+                onClick={() => goTo(i)}
                 aria-current={active ? 'page' : undefined}
                 sx={{
                   justifyContent: 'flex-start',
                   gap: 1.5,
                   px: 1.5,
-                  minHeight: topMenu ? 40 : 44,
-                  borderRadius: '10px',
+                  minHeight: 44,
+                  borderRadius: RADIUS.control,
                   fontSize: '15px',
                   fontWeight: active ? 600 : 500,
-                  color: active ? '#fff' : C.inkSoft,
-                  bgcolor: active ? C.accent : 'transparent',
-                  transition: 'background-color 0.15s ease',
-                  '&:hover': { bgcolor: active ? C.accent : 'rgba(0, 0, 0, 0.05)' },
-                  '&.Mui-focusVisible': { outline: `2px solid ${C.accent}`, outlineOffset: 2 },
+                  color: active ? NIGHT.night : NIGHT.mute,
+                  bgcolor: active ? NIGHT.plaster : 'transparent',
+                  transition: `background-color ${MOTION.fast} ${MOTION.ease}, color ${MOTION.fast} ${MOTION.ease}`,
+                  '&:hover': active ? undefined : { bgcolor: NIGHT.hover, color: NIGHT.plaster },
+                  '&.Mui-focusVisible': { outline: `2px solid ${NIGHT.frost}`, outlineOffset: 2 },
                 }}
               >
                 <Icon sx={{ fontSize: 21 }} />
@@ -259,9 +311,10 @@ function App() {
       <AppBar
         position="fixed"
         sx={{
-          bgcolor: 'rgba(255, 255, 255, 0.98)',
-          boxShadow: '0 0.5px 0 rgba(28, 48, 40, 0.1)',
-          color: C.ink
+          bgcolor: C.chrome,
+          backgroundImage: 'none',
+          boxShadow: `0 1px 0 ${NIGHT.line}`,
+          color: NIGHT.plaster
         }}
       >
         <Toolbar sx={{ minHeight: '44px !important', py: 0 }}>
@@ -269,7 +322,7 @@ function App() {
           <span data-hive-slot hidden style={{ marginRight: '10px' }} />
           <img
             src={logo}
-            alt="Temperature Monitor"
+            alt=""
             style={{
               height: '28px',
               width: '28px',
@@ -281,9 +334,8 @@ function App() {
             component="div"
             sx={{
               flexGrow: 1,
-              fontSize: '17px',
-              fontWeight: 600,
-              letterSpacing: '-0.4px'
+              ...TYPE.title,
+              fontSize: '17px'
             }}
           >
             House Sensors
@@ -294,17 +346,23 @@ function App() {
 
       {/* Content Area */}
       <Box sx={wide
-        ? { ml: topMenu ? 0 : `${RAIL}px`, pt: topMenu ? `${TOPBAR}px` : 2, minHeight: '100svh', display: 'flex', flexDirection: 'column' }
+        ? { ml: topMenu ? 0 : `${RAIL}px`, pt: topMenu ? `${TOPBAR}px` : currentTab === 0 || loading || !connected ? 0 : 2, minHeight: '100svh', display: 'flex', flexDirection: 'column' }
         : { mt: '44px', minHeight: 'calc(100svh - 124px)' }}
       >
-        {error && (
-          <Box sx={{ p: 2 }}>
-            <Alert severity="error">{error}</Alert>
+        {error && connected && (
+          <Box sx={{ p: 2, pb: 0 }}>
+            <Alert severity="error" sx={NOTICE} action={(
+              <Button color="inherit" disabled={retrying} onClick={retry} sx={{ textTransform: 'none', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                {retrying ? 'Trying…' : 'Try again'}
+              </Button>
+            )}>
+              Can’t reach your sensors right now. These are the last readings we got.
+            </Alert>
           </Box>
         )}
         {piOffline && (
           <Box sx={{ p: 2, pb: 0 }}>
-            <Alert severity="warning">
+            <Alert severity="warning" sx={NOTICE}>
               {lastReadingSec
                 ? `No data from the Pi for ${minsAgo} min (last reading ${new Date(data.latest.timestamp).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}). It's likely off power or internet.`
                 : 'No readings received yet — the Pi may be off power or internet.'}
@@ -313,7 +371,7 @@ function App() {
         )}
         {sensorsSilent && (
           <Box sx={{ p: 2, pb: 0 }}>
-            <Alert severity="warning">
+            <Alert severity="warning" sx={NOTICE}>
               {`The Pi is online, but no sensor has reported${sensorsSilentFor ? ` in ${sensorsSilentFor}` : ' yet'} — the readings you see are only weather.`}
               {data.diagnostics?.diagnosis && data.diagnostics.diagnosis !== 'ok'
                 ? ` Pi reports: ${data.diagnostics.diagnosis}.`
@@ -321,7 +379,15 @@ function App() {
             </Alert>
           </Box>
         )}
-        {renderTabContent()}
+        {loading ? <LoadingScreen /> : !connected ? (
+          <StateMessage role="alert" Icon={CloudOff} title="Can’t reach your sensors" action="Try again" onAction={retry}>
+            Check that you’re online, then try again. We also keep trying every minute.
+          </StateMessage>
+        ) : (
+          <Suspense key={currentTab} fallback={<Typography role="status" sx={{ p: 3, fontSize: 15, color: C.mute }}>Opening…</Typography>}>
+            {renderTabContent()}
+          </Suspense>
+        )}
 
         {/* Persistent footer link */}
         <Box
@@ -359,22 +425,23 @@ function App() {
       {!wide && (
       <BottomNavigation
         value={currentTab}
-        onChange={(event, newValue) => { setChartFocus(null); setCurrentTab(newValue); }}
+        onChange={(event, newValue) => goTo(newValue)}
         sx={{
           position: 'fixed',
           zIndex: 1000,
           bottom: 0,
           left: 0,
           right: 0,
-          bgcolor: 'rgba(255, 255, 255, 0.98)',
-          borderTop: '0.5px solid rgba(0, 0, 0, 0.1)',
+          bgcolor: C.chrome,
+          borderTop: `1px solid ${NIGHT.line}`,
           height: 64,
           '& .MuiBottomNavigationAction-root': {
-            color: C.mute,
+            color: NIGHT.mute,
             minWidth: 0,
             minHeight: 44,
             padding: '8px 4px',
-            '&.Mui-selected': { color: C.accent },
+            '&.Mui-selected': { color: NIGHT.frost },
+            '&.Mui-focusVisible': { outline: `2px solid ${NIGHT.frost}`, outlineOffset: -4 },
           },
           '& .MuiBottomNavigationAction-label, & .MuiBottomNavigationAction-label.Mui-selected': {
             fontSize: '12px',
@@ -389,7 +456,7 @@ function App() {
       </BottomNavigation>
       )}
 
-      <WhatsNew />
+      {connected && <WhatsNew />}
     </Box>
   );
 }

@@ -12,6 +12,48 @@
  */
 export const WHATS_NEW = [
   {
+    version: '2026.12.23.4',
+    date: 'December 2026',
+    items: [
+      '🧹 Overview is now one simple view. How the house is doing and its average sit above your sensor cards, and Map (with replay) is one tap away.',
+    ],
+  },
+  {
+    version: '2026.12.23.3',
+    date: 'December 2026',
+    items: [
+      '👆 Tap any sensor or room and it grows into a closer view, with its recent history, lows and highs, and comfort range. Close it with the button, a tap outside, or the Escape key.',
+      '📈 Point or drag along the history line to read any moment. Sensor cards now open this view, and “Open in Trends” inside it shows the full chart.',
+    ],
+  },
+  {
+    version: '2026.12.23.2',
+    date: 'December 2026',
+    items: [
+      '✨ Overview now eases into place when it opens, and readings glide to their new values.',
+      '❄️ Rooms outside their comfort range gently glow and their icons move, a little more the further out they are. A pulsing dot shows the readings are current.',
+    ],
+  },
+  {
+    version: '2026.12.23.1',
+    date: 'December 2026',
+    items: [
+      '🌡️ Sensor cards are now filled by temperature: teal when a room is too cold, rust when it is too warm, and stronger the further it is from its comfort range. Comfortable rooms stay quiet.',
+      '🏠 Overview now lines up every room on one temperature scale, next to your comfort range and the temperature outside.',
+      '🌤️ The Outside panel shows the last 24 hours, with the low and the high.',
+    ],
+  },
+  {
+    version: '2026.12.23',
+    date: 'December 2026',
+    items: [
+      '✨ Overview has a bold new look. It opens with the house in one sentence, the average temperature, and your coldest and warmest rooms. Tap either one for its details.',
+      '🌡️ Each sensor card now shows how far the reading is from its comfort range, the last 24 hours as a line, and whether it is rising or falling.',
+      '👆 On a phone you can scroll right over the sensor cards. To rearrange them, drag the grip in the corner of a card.',
+      '📡 If the app can’t reach your sensors, it now says so, keeps the last readings on screen, and gives you a Try again button.',
+    ],
+  },
+  {
     version: '2026.12.22',
     date: 'December 2026',
     items: [

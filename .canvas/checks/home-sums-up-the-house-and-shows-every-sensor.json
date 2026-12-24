@@ -1,0 +1,41 @@
+{
+  "name": "Home sums up the house and shows every sensor",
+  "steps": [
+    {
+      "do": "open",
+      "path": "/"
+    },
+    {
+      "do": "press",
+      "name": "Got it"
+    },
+    {
+      "do": "see",
+      "text": "House average"
+    },
+    {
+      "do": "see",
+      "text": "Temperature sensors"
+    },
+    {
+      "do": "press",
+      "name": "Map"
+    },
+    {
+      "do": "press",
+      "name": "Cards"
+    },
+    {
+      "do": "see",
+      "text": "House average"
+    },
+    {
+      "do": "press",
+      "name": "Export"
+    },
+    {
+      "do": "see",
+      "text": "Spreadsheet"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "name": "Logs can be filtered and searched",
+  "steps": [
+    {
+      "do": "open",
+      "path": "/"
+    },
+    {
+      "do": "press",
+      "name": "Got it"
+    },
+    {
+      "do": "press",
+      "name": "Logs"
+    },
+    {
+      "do": "press",
+      "name": "Error"
+    },
+    {
+      "do": "press",
+      "name": "All time"
+    },
+    {
+      "do": "type",
+      "field": "Search logs",
+      "text": "restart"
+    },
+    {
+      "do": "see",
+      "text": "Showing"
+    },
+    {
+      "do": "press",
+      "name": "Clear search"
+    },
+    {
+      "do": "press",
+      "name": "All"
+    },
+    {
+      "do": "see",
+      "text": "Last 24 hours"
+    }
+  ]
+}

@@ -1,12 +1,22 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Box, Card, CardContent, Grid, Typography, Chip, IconButton } from '@mui/material';
-import { DragIndicator } from '@mui/icons-material';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { Box, Button, Typography } from '@mui/material';
+import SensorsOff from '@mui/icons-material/SensorsOff';
+import ShowChart from '@mui/icons-material/ShowChart';
 import { getSensorConfig, getEnabledSensors, isSensorEnabled } from '../config/settingsUtils';
 import ExportButton from './ExportButton';
 import RoomMap from './RoomMap';
-import { resolveComfort, comfortState, COMFORT_WORD } from '../config/comfort';
+import SensorCard from './SensorCard';
+import DetailDialog from './DetailDialog';
+import RoomSheet from './RoomSheet';
+import StateMessage from './StateMessage';
+import { resolveComfort } from '../config/comfort';
 import { round1 } from '../services/exportData';
-import { C } from '../config/theme.js';
+import { isPoolSensor, roomSeries, toneOf } from '../config/house';
+import DayLine from './DayLine';
+import { Glide } from './motion.jsx';
+import { enter, useEntering } from './motion.js';
+import { CONFIG } from '../config/config';
+import { C, CARD_GRID, NIGHT, PAGE, RADIUS, TYPE } from '../config/theme.js';
 
 const SNAPSHOT_COLUMNS = [
   { key: 'timestamp', label: 'Timestamp' },
@@ -19,190 +29,63 @@ const SNAPSHOT_COLUMNS = [
 
 const STORAGE_KEY = 'sensorCardOrder';
 
-const SensorCard = ({ name, value, config, comfortWord, onOpen, onDragStart, onDragEnd, onDragOver, onDrop, isDragging, onTouchStart, onTouchMove, onTouchEnd }) => (
-  <Card
-    draggable
-    role="button"
-    tabIndex={0}
-    aria-label={`${config.displayName}: ${value != null ? value.toFixed(1) : 'no reading'} °F. Open its chart`}
-    onClick={onOpen}
-    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(); } }}
-    onDragStart={onDragStart}
-    onDragEnd={onDragEnd}
-    onDragOver={onDragOver}
-    onDrop={onDrop}
-    onTouchStart={onTouchStart}
-    onTouchMove={onTouchMove}
-    onTouchEnd={onTouchEnd}
-    sx={{
-      background: 'linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%)',
-      border: '1px solid rgba(0, 0, 0, 0.05)',
-      boxShadow: 'none',
-      cursor: 'grab',
-      opacity: isDragging ? 0.5 : 1,
-      transition: 'opacity 0.2s ease, transform 0.2s ease',
-      position: 'relative',
-      width: { xs: '150px', md: '100%' },
-      minHeight: { xs: '120px', md: '128px' },
-      borderLeft: { md: `4px solid ${config.color || C.accent}` },
-      display: 'flex',
-      flexDirection: 'column',
-      touchAction: 'none',
-      userSelect: 'none',
-      WebkitUserSelect: 'none',
-      '&:active': {
-        cursor: 'grabbing'
-      },
-      '&:hover': {
-        transform: 'translateY(-2px)',
-        boxShadow: '0 4px 8px rgba(28, 48, 40, 0.1)',
-        '& .drag-handle': {
-          opacity: 1
-        }
-      }
-    }}
-  >
-    <IconButton
-      className="drag-handle"
-      sx={{
-        position: 'absolute',
-        top: 4,
-        right: 4,
-        opacity: 0,
-        transition: 'opacity 0.2s ease',
-        padding: 0.5,
-        pointerEvents: 'none'
-      }}
-      size="small"
-    >
-      <DragIndicator sx={{ fontSize: 16, color: C.mute }} />
-    </IconButton>
-    <CardContent sx={{
-      textAlign: 'center',
-      py: 2,
-      px: 2,
-      flex: 1,
-      display: 'flex',
-      flexDirection: 'column',
-      justifyContent: 'center',
-      width: '100%',
-      boxSizing: 'border-box',
-      '&:last-child': { pb: 2 }
+/** Outside, from the latest weather record. */
+const Outside = ({ weather, historical, historyReady, nowSec, onOpen }) => {
+  const [iconFailed, setIconFailed] = useState(false);
+  const place = [weather.location?.name, weather.location?.region].filter(Boolean).join(', ');
+  const series = useMemo(
+    () => roomSeries(historical, [{ key: 'outdoor_temp' }], nowSec - 86400, nowSec),
+    [historical, nowSec],
+  );
+  const vs = series.map((p) => p.v);
+  return (
+    <Box component="section" aria-labelledby="outside-title" sx={{
+      mt: { xs: 3, md: 5 }, p: { xs: 2.5, md: 4 }, borderRadius: RADIUS.panel, bgcolor: NIGHT.night, color: NIGHT.plaster,
+      backgroundImage: 'linear-gradient(100deg, rgba(143, 217, 196, 0.14), rgba(240, 112, 63, 0.16))',
+      display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: { xs: 3, md: 6 }, rowGap: 2.5, ...enter(5),
     }}>
-      <Typography
-        variant="caption"
-        sx={{
-          color: C.mute,
-          fontSize: '13px',
-          fontWeight: 600,
-          display: 'block',
-          mb: 1,
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap'
-        }}
-      >
-        {config.displayName}
+      <Box>
+        <Typography id="outside-title" component="h2" sx={{ ...TYPE.title, fontSize: 20 }}>Outside</Typography>
+        {place && <Typography sx={{ fontSize: 14, color: NIGHT.mute }}>{place}</Typography>}
+      </Box>
+      <Typography component="p" sx={{ ...TYPE.number, fontSize: { xs: 60, md: 76 }, whiteSpace: 'nowrap' }}>
+        <Glide value={weather.temp_f} />
+        <Box component="span" sx={{ fontSize: 22, fontWeight: 500, letterSpacing: 0, color: NIGHT.mute, ml: '4px' }}>°F</Box>
       </Typography>
-      <Typography
-        variant="h3"
-        sx={{
-          fontSize: { xs: '32px', md: '42px' },
-          fontWeight: 700,
-          color: C.ink,
-          letterSpacing: '-1px'
-        }}
-      >
-        {value?.toFixed(1) || '--'}
-        <Typography
-          component="span"
-          sx={{
-            fontSize: '18px',
-            fontWeight: 500,
-            color: C.mute,
-            ml: 0.5
-          }}
-        >
-          °F
-        </Typography>
-      </Typography>
-      {comfortWord && (
-        <Typography variant="caption" sx={{ display: 'block', mt: 0.5, fontSize: 12, color: '#48484a', fontWeight: 600 }}>
-          {comfortWord}
-        </Typography>
-      )}
-    </CardContent>
-  </Card>
-);
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flex: '1 1 220px', minWidth: 0 }}>
+        {weather.icon && !iconFailed && (
+          <Box component="img" src={weather.icon} alt="" onError={() => setIconFailed(true)} sx={{ width: 48, height: 48, borderRadius: RADIUS.control, flex: 'none' }} />
+        )}
+        <Box sx={{ minWidth: 0 }}>
+          <Typography sx={{ fontSize: 16, fontWeight: 600, lineHeight: 1.35 }}>{weather.description || 'No conditions reported'}</Typography>
+          <Typography sx={{ fontSize: 14, color: NIGHT.mute }}>{weather.humidity != null ? `Humidity ${weather.humidity}%` : 'Humidity --'}</Typography>
+        </Box>
+      </Box>
+      <Button onClick={onOpen} startIcon={<ShowChart />} sx={{
+        minHeight: 44, px: 2, borderRadius: RADIUS.control, border: '1px solid rgba(239, 232, 218, 0.35)', color: NIGHT.plaster, fontSize: 14, fontWeight: 600, textTransform: 'none',
+        '&:hover': { bgcolor: NIGHT.hover }, '&.Mui-focusVisible': { outline: `2px solid ${NIGHT.plaster}`, outlineOffset: 2 },
+      }}>
+        Outdoor chart
+      </Button>
+      <Box sx={{ flex: '1 1 100%', minWidth: 0 }}>
+        <DayLine series={series} since={nowSec - 86400} until={nowSec} color={NIGHT.plaster} ready={historyReady} height={72} dark />
+        {vs.length > 1 && (
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 2, mt: 1, fontSize: 14, color: NIGHT.mute }}>
+            <span>Last 24 hours</span>
+            <span>{`Low ${Math.round(Math.min(...vs))}°, high ${Math.round(Math.max(...vs))}°`}</span>
+          </Box>
+        )}
+      </Box>
+    </Box>
+  );
+};
 
-const WeatherCard = ({ label, value, subtitle, badge, icon, onOpen }) => (
-  <Card
-    role={onOpen ? 'button' : undefined}
-    tabIndex={onOpen ? 0 : undefined}
-    onClick={onOpen}
-    onKeyDown={onOpen ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(); } } : undefined}
-    sx={{
-      cursor: onOpen ? 'pointer' : 'default',
-      background: 'linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%)',
-      border: '1px solid rgba(0, 0, 0, 0.05)',
-      boxShadow: 'none',
-      height: '100%',
-      width: '100px',
-    }}
-  >
-    <CardContent sx={{ textAlign: 'center', py: 1.5, px: 1, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-      <Typography
-        variant="caption"
-        sx={{
-          color: C.mute,
-          fontSize: '12px',
-          display: 'block',
-          mb: 0.5
-        }}
-      >
-        {label}
-      </Typography>
-      <Typography
-        variant="h5"
-        sx={{
-          fontSize: '20px',
-          fontWeight: 600,
-          color: C.ink
-        }}
-      >
-        {value}
-      </Typography>
-      {subtitle && (
-        <Typography
-          variant="caption"
-          sx={{
-            fontSize: '12px',
-            color: C.mute,
-            display: 'block',
-            mt: 0.5
-          }}
-        >
-          {subtitle}
-        </Typography>
-      )}
-      {badge && (
-        <Chip
-          label={badge.label}
-          color={badge.color}
-          size="small"
-          sx={{ mt: 0.5, height: '20px', fontSize: '12px' }}
-        />
-      )}
-    </CardContent>
-  </Card>
-);
-
-const Overview = ({ latest, weather, comfortDefaults, historical = [], onOpenChart = () => {}, onRefresh }) => {
+const Overview = ({ latest, comfortDefaults, historical = [], historyReady = true, onOpenChart = () => {}, onOpenSettings, onRefresh }) => {
   const SENSOR_CONFIG = getSensorConfig();
   const [draggedIndex, setDraggedIndex] = useState(null);
   const [sensorOrder, setSensorOrder] = useState([]);
-  // A tap opens the card's chart; a drag that moved a card doesn't.
-  const movedRef = useRef(false);
+  const [openKey, setOpenKey] = useState(null); // the sensor in the closer view
+  const originRef = useRef(null);
   const [touchState, setTouchState] = useState({
     isDragging: false,
     startIndex: null,
@@ -293,7 +176,6 @@ const Overview = ({ latest, weather, comfortDefaults, historical = [], onOpenCha
   // Touch event handlers for mobile
   const handleTouchStart = (index) => (e) => {
     const touch = e.touches[0];
-    movedRef.current = false;
     setTouchState({
       isDragging: true,
       startIndex: index,
@@ -306,23 +188,21 @@ const Overview = ({ latest, weather, comfortDefaults, historical = [], onOpenCha
   const handleTouchMove = (e) => {
     if (!touchState.isDragging || touchState.startIndex === null) return;
 
-    e.preventDefault(); // Prevent scrolling
     const touch = e.touches[0];
     // const deltaY = touch.clientY - touchState.currentY;
 
-    // Find which card we're over based on Y position
+    // Find which card the finger is over (cards sit side by side, so check both ways)
     const cardElements = document.querySelectorAll('[data-sensor-card]');
     let newIndex = touchState.startIndex;
 
     cardElements.forEach((element, idx) => {
       const rect = element.getBoundingClientRect();
-      if (touch.clientY >= rect.top && touch.clientY <= rect.bottom) {
+      if (touch.clientY >= rect.top && touch.clientY <= rect.bottom && touch.clientX >= rect.left && touch.clientX <= rect.right) {
         newIndex = idx;
       }
     });
 
-    if (newIndex !== draggedIndex && newIndex !== touchState.startIndex) {
-      movedRef.current = true;
+    if (newIndex !== touchState.startIndex) {
       // Reorder the array
       const newOrder = [...sensorOrder];
       const draggedItem = newOrder[touchState.startIndex];
@@ -380,187 +260,120 @@ const Overview = ({ latest, weather, comfortDefaults, historical = [], onOpenCha
     weather: weatherData,
   });
 
-  return (
-    <Box sx={{
-      p: { xs: 2, md: 4 },
-      maxWidth: { xs: '800px', md: '1280px' },
-      width: '100%',
-      boxSizing: 'border-box',
-      mx: 'auto',
-      // Laptops: sensors and weather side by side.
-      display: { lg: 'grid' },
-      gridTemplateColumns: { lg: 'minmax(0, 2fr) minmax(0, 1fr)' },
-      columnGap: 3,
-      alignItems: 'start',
-    }}>
-      {/* The house: rooms from the sensors, glowing by temperature */}
-      <Box sx={{ gridColumn: '1 / -1' }}>
-        <RoomMap
-          sensors={orderedSensors.map(([key, cfg]) => ({ key, cfg }))}
-          latest={latest}
-          historical={historical}
-          defaults={comfortDefaults}
-          onOpenChart={onOpenChart}
-          onRefresh={onRefresh}
-        />
-      </Box>
+  const nowSec = latest?.unix_timestamp ?? Math.floor(Date.now() / 1000);
+  const reporting = orderedSensors.filter(([name]) => typeof latest?.[name] === 'number').length;
+  const entering = useEntering(orderedSensors.length > 0);
+  const live = !!latest?.unix_timestamp && Date.now() / 1000 - latest.unix_timestamp <= CONFIG.PI_SILENT_AFTER_MINS * 60;
+  // Judged from the config, not the saved order, which catches up a moment later.
+  const nothingToShow = aliveSensors.length === 0;
 
-      {/* Temperature Sensors */}
-      {orderedSensors.length > 0 ? (
-        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
-          <CardContent>
-            <Typography
-              variant="overline"
-              sx={{
-                fontSize: '13px',
-                fontWeight: 600,
-                color: C.mute,
-                letterSpacing: '0.5px',
-                mb: 1.5,
-                display: 'block',
-                textAlign: 'center'
-              }}
-            >
-              Temperature Sensors
-            </Typography>
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 1,
-                mb: 2
-              }}
-            >
-              <Typography
-                variant="caption"
-                sx={{
-                  fontSize: '12px',
-                  color: C.mute,
-                  fontStyle: 'italic'
-                }}
-              >
-                Tap a card for its chart, drag to rearrange
-              </Typography>
+  const openIndex = orderedSensors.findIndex(([name]) => name === openKey);
+  const stepSensor = (dir) => {
+    originRef.current = null;
+    setOpenKey(orderedSensors[(openIndex + dir + orderedSensors.length) % orderedSensors.length][0]);
+  };
+  let sheet = null;
+  if (openIndex >= 0) {
+    const [key, cfg] = orderedSensors[openIndex];
+    const value = Number.isFinite(latest?.[key]) ? latest[key] : null;
+    sheet = (
+      <RoomSheet
+        noun="sensor"
+        item={{ name: cfg.displayName || key, members: [{ key, cfg }], isPool: isPoolSensor(cfg), avg: value, tone: toneOf(value, resolveComfort(cfg, comfortDefaults)).tone }}
+        position={{ index: openIndex + 1, total: orderedSensors.length }}
+        historical={historical}
+        historyReady={historyReady}
+        nowSec={nowSec}
+        defaults={comfortDefaults}
+        onOpenChart={onOpenChart}
+        onRefresh={onRefresh}
+        onPrev={() => stepSensor(-1)}
+        onNext={() => stepSensor(1)}
+        onClose={() => setOpenKey(null)}
+      />
+    );
+  }
+
+  return (
+    <>
+      {nothingToShow ? (
+        <StateMessage
+          Icon={SensorsOff}
+          title={disabledSensors.length ? 'Every sensor is turned off' : 'No sensors yet'}
+          action="Open Settings"
+          onAction={onOpenSettings}
+        >
+          {disabledSensors.length
+            ? 'Turn one on in Settings and its readings show up here.'
+            : 'A sensor appears here by itself the first time it reports a temperature.'}
+        </StateMessage>
+      ) : null}
+
+      <Box sx={{ ...PAGE, pt: { xs: 3, md: 5 }, pb: 2 }}>
+        {orderedSensors.length > 0 && (
+          <RoomMap
+            sensors={orderedSensors.map(([key, cfg]) => ({ key, cfg }))}
+            latest={latest}
+            historical={historical}
+            historyReady={historyReady}
+            defaults={comfortDefaults}
+            onOpenChart={onOpenChart}
+            onRefresh={onRefresh}
+            reporting={`${reporting} of ${orderedSensors.length} reporting`}
+            actions={(
               <ExportButton
                 filename="house-weather-snapshot"
                 columns={SNAPSHOT_COLUMNS}
                 rows={snapshotRows}
                 json={snapshotJson}
                 disabled={snapshotRows.length === 0}
+                sx={{ flex: 'none', fontSize: '14px' }}
               />
-            </Box>
-            <Box
-              sx={{
-                display: { xs: 'flex', md: 'grid' },
-                flexWrap: 'wrap',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))',
-                gap: 2,
-                justifyContent: 'center'
-              }}
-            >
+            )}
+          >
+            <Typography sx={{ mb: 1.5, fontSize: 14, lineHeight: 1.45, color: C.mute }}>
+              Tap a card for a closer look, or drag its grip to rearrange.
+            </Typography>
+            <Box sx={CARD_GRID}>
               {orderedSensors.map(([sensorName, config], index) => (
-                <Box key={sensorName} data-sensor-card>
+                <Box key={sensorName} data-sensor-card sx={{ minWidth: 0, ...(entering ? enter(2 + index) : {}) }}>
                   <SensorCard
-                    name={sensorName}
+                    sensorKey={sensorName}
+                    live={live}
                     value={latest?.[sensorName]}
                     config={config}
-                    comfortWord={(() => {
-                      const st = comfortState(latest?.[sensorName], resolveComfort(config, comfortDefaults));
-                      return st === 'ok' || st === 'unknown' ? null : COMFORT_WORD[st];
-                    })()}
-                    onOpen={() => { if (!movedRef.current) onOpenChart(sensorName); movedRef.current = false; }}
-                    onDragStart={handleDragStart(index)}
-                    onDragEnd={handleDragEnd}
-                    onDragOver={handleDragOver(index)}
-                    onDrop={handleDrop}
-                    onTouchStart={handleTouchStart(index)}
-                    onTouchMove={handleTouchMove}
-                    onTouchEnd={handleTouchEnd}
+                    range={resolveComfort(config, comfortDefaults)}
+                    historical={historical}
+                    historyReady={historyReady}
+                    nowSec={nowSec}
+                    onOpen={(e) => { originRef.current = e.currentTarget.getBoundingClientRect(); setOpenKey(sensorName); }}
                     isDragging={draggedIndex === index}
+                    dragProps={{
+                      onDragStart: handleDragStart(index),
+                      onDragEnd: handleDragEnd,
+                      onDragOver: handleDragOver(index),
+                      onDrop: handleDrop,
+                    }}
+                    gripProps={{
+                      onTouchStart: handleTouchStart(index),
+                      onTouchMove: handleTouchMove,
+                      onTouchEnd: handleTouchEnd,
+                      onTouchCancel: handleTouchEnd,
+                    }}
                   />
                 </Box>
               ))}
             </Box>
-          </CardContent>
-        </Card>
-      ) : (
-        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
-          <CardContent>
-            <Typography
-              variant="body2"
-              sx={{
-                textAlign: 'center',
-                color: C.mute,
-                py: 2
-              }}
-            >
-              No active sensors. Enable sensors in Settings or add them to Firebase.
-            </Typography>
-          </CardContent>
-        </Card>
-      )}
+          </RoomMap>
+        )}
 
-      {/* Weather Information */}
-      {weatherData && (
-        <Card sx={{ mb: 1.5, boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
-          <CardContent>
-            <Typography
-              variant="overline"
-              sx={{
-                fontSize: '13px',
-                fontWeight: 600,
-                color: C.mute,
-                letterSpacing: '0.5px',
-                mb: 1.5,
-                display: 'block',
-                textAlign: 'center'
-              }}
-            >
-              Weather - {weatherData.location?.name || 'Unknown'}, {weatherData.location?.region || ''}
-            </Typography>
-            <Grid container spacing={2} justifyContent="center">
-              <Grid item xs={12} sm={6}>
-                <WeatherCard
-                  onOpen={() => onOpenChart('outdoor_temp')}
-                  label="Temperature"
-                  value={weatherData.temp_f != null ? `${weatherData.temp_f.toFixed(1)}°F` : '--'}
-                  subtitle={weatherData.humidity != null ? `Humidity: ${weatherData.humidity}%` : 'Humidity: --'}
-                />
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <WeatherCard
-                  label="Conditions"
-                  value={weatherData.icon ? <img src={weatherData.icon} alt="weather" style={{ width: '40px', height: '40px' }} /> : 'N/A'}
-                  subtitle={weatherData.description || '--'}
-                />
-              </Grid>
-            </Grid>
-          </CardContent>
-        </Card>
-      )}
+        {weatherData && <Outside weather={weatherData} historical={historical} historyReady={historyReady} nowSec={nowSec} onOpen={() => onOpenChart('outdoor_temp')} />}
+      </Box>
 
-      {/* Last Update */}
-      <Typography
-        variant="caption"
-        sx={{
-          gridColumn: '1 / -1',
-          textAlign: 'center',
-          fontSize: '12px',
-          color: C.mute,
-          display: 'block',
-          py: 1.5
-        }}
-      >
-        Last updated: {latest?.timestamp ? new Date(latest.timestamp).toLocaleString('en-US', {
-          month: 'short',
-          day: 'numeric',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit'
-        }) : 'Never'}
-      </Typography>
-    </Box>
+      <DetailDialog open={!!sheet} onClose={() => setOpenKey(null)} originRef={originRef}>
+        {sheet}
+      </DetailDialog>
+    </>
   );
 };
 

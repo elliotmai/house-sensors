@@ -1,0 +1,36 @@
+{
+  "name": "Opening the outdoor chart and coming back to Home",
+  "steps": [
+    {
+      "do": "open",
+      "path": "/"
+    },
+    {
+      "do": "press",
+      "name": "Got it"
+    },
+    {
+      "do": "press",
+      "name": "Outdoor chart"
+    },
+    {
+      "do": "gone",
+      "text": "House average"
+    },
+    {
+      "do": "press",
+      "name": "Overview"
+    },
+    {
+      "do": "see",
+      "text": "House average"
+    },
+    {
+      "do": "reload"
+    },
+    {
+      "do": "see",
+      "text": "House average"
+    }
+  ]
+}
