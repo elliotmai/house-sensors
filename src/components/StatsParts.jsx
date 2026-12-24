@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Box, ButtonBase } from '@mui/material';
 import ExpandMore from '@mui/icons-material/ExpandMore';
-import { useStill } from './pieces.jsx';
+import { useStill } from './StatsPieces.jsx';
 import { enter } from './motion.js';
 import { C, MOTION, RADIUS, SHADOW, TYPE } from '../config/theme.js';
 

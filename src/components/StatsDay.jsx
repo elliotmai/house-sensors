@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Box, ButtonBase } from '@mui/material';
-import { Panel } from './pieces.jsx';
+import { Panel } from './StatsPieces.jsx';
 import { FOCUS } from './StatsParts.jsx';
 import { C, MOTION, RADIUS } from '../config/theme.js';
 
