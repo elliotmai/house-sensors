@@ -230,7 +230,8 @@ const RoomMap = ({ sensors, latest, historical, historyReady = true, defaults, o
                   const ink = tileFor(TONE_STATE[r?.tone || 'none'], r?.strength).text;
                   return (
                     <ButtonBase key={box.name} onClick={(e) => open(box.name, e)}
-                      aria-label={`${box.name}: ${r?.avg == null ? 'no reading' : `${r.avg.toFixed(1)} °F`}, ${word}. Open details`}
+                      aria-label={`${box.name}. Open details`}
+                      aria-describedby={`map-reading-${i}`}
                       sx={{ position: 'absolute', left: `${box.left * 100}%`, top: `${box.top * 100}%`,
                         width: `${box.width * 100}%`, height: `${box.height * 100}%`, boxSizing: 'border-box',
                         p: { xs: '8px 9px', md: '10px 14px' }, display: 'flex', flexDirection: 'column', alignItems: 'flex-start',
@@ -238,6 +239,7 @@ const RoomMap = ({ sensors, latest, historical, historyReady = true, defaults, o
                         borderRadius: '10px', ...touchable('rgba(255, 255, 255, 0.12)', `inset 0 0 0 2px ${C.ink}`),
                         '&.Mui-focusVisible': { outline: `3px solid ${C.ink}`, outlineOffset: -5 },
                         ...enter(3 + i), ...(fresh ? breathe(r?.tone, r?.strength) : {}) }}>
+                      <span id={`map-reading-${i}`} hidden>{`${r?.avg == null ? 'no reading' : `${r.avg.toFixed(1)} °F`}, ${word}`}</span>
                       <Typography component="span" sx={{ fontSize: { xs: 12, sm: 13.5, md: 15 }, fontWeight: 600, lineHeight: 1.2, color: ink, overflowWrap: 'anywhere', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', flexShrink: 0 }}>
                         {labels[box.name]}
                       </Typography>
@@ -252,13 +254,15 @@ const RoomMap = ({ sensors, latest, historical, historyReady = true, defaults, o
                 })}
                 {geometry.pool && pool && (
                   <ButtonBase onClick={(e) => open(pool.name, e)}
-                    aria-label={`${pool.name}: ${pool.avg == null ? 'no reading' : `${pool.avg.toFixed(1)} °F`}, ${TONE_WORD[pool.tone]}. Open details`}
+                    aria-label={`${pool.name}. Open details`}
+                    aria-describedby="map-reading-pool"
                     sx={{ position: 'absolute', left: `${geometry.pool.left * 100}%`, top: `${geometry.pool.top * 100}%`,
                       width: `${geometry.pool.width * 100}%`, height: `${geometry.pool.height * 100}%`,
                       alignItems: 'flex-end', justifyContent: 'flex-start', p: 0, borderRadius: '14px', minHeight: 44,
                       ...touchable('rgba(255, 255, 255, 0.12)', `inset 0 0 0 2px ${C.ink}`),
                       '&.Mui-focusVisible': { outline: `3px solid ${C.ink}`, outlineOffset: 2 },
                       ...(fresh ? breathe(pool.tone, pool.strength) : {}) }}>
+                    <span id="map-reading-pool" hidden>{`${pool.avg == null ? 'no reading' : `${pool.avg.toFixed(1)} °F`}, ${TONE_WORD[pool.tone]}`}</span>
                     <Box sx={{ position: 'absolute', left: 8, right: 8, top: '28%', bottom: 8, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', textAlign: 'left' }}>
                       <Typography component="span" sx={{ fontSize: 12.5, fontWeight: 600, color: tileFor(TONE_STATE[pool.tone], pool.strength).text }}>{pool.name}</Typography>
                       <Typography component="span" sx={{ ...TYPE.number, fontSize: { xs: 24, md: 30 }, color: tileFor(TONE_STATE[pool.tone], pool.strength).text, fontVariantNumeric: 'tabular-nums' }}>

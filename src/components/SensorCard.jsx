@@ -101,7 +101,9 @@ const SensorCard = ({ sensorKey, value, config, range, historical, historyReady,
       <ButtonBase
         component="div"
         onClick={onOpen}
-        aria-label={`${config.displayName}: ${reading != null ? `${reading.toFixed(1)} °F` : 'no reading'}, ${COMFORT_WORD[state]}. Open details`}
+        // The name stays the same as readings move; the reading is read out as its description.
+        aria-label={`${config.displayName}. Open details`}
+        aria-describedby={`reading-${sensorKey}`}
         sx={{
           width: '100%', height: '100%', borderRadius: RADIUS.panel, overflow: 'hidden',
           display: 'flex', flexDirection: 'column', alignItems: 'stretch', justifyContent: 'flex-start', textAlign: 'left',
@@ -155,6 +157,7 @@ const SensorCard = ({ sensorKey, value, config, range, historical, historyReady,
           </Box>
         </Box>
       </ButtonBase>
+      <span id={`reading-${sensorKey}`} hidden>{`${reading != null ? `${reading.toFixed(1)} °F` : 'no reading'}, ${COMFORT_WORD[state]}`}</span>
 
       {/* The grip is the only part that takes over touch, so a finger anywhere else on the card scrolls. */}
       <Box
