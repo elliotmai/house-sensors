@@ -36,14 +36,14 @@ const PRESS = {
 const Stepper = ({ label, value, onChange, disabled }) => (
   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, border: '1px solid rgba(239, 232, 218, 0.2)', borderRadius: '12px', px: 1, py: 0.5, minWidth: 0 }}>
     <Typography sx={{ fontSize: 14, color: PALETTE.mute, minWidth: 34 }}>{label}</Typography>
-    <IconButton aria-label={`Lower the ${label.toLowerCase()} limit`} disabled={disabled} onClick={() => onChange(value - 1)}
+    <IconButton data-counter aria-label={`Lower the ${label.toLowerCase()} limit`} disabled={disabled} onClick={() => onChange(value - 1)}
       sx={{ width: 44, height: 44, color: PALETTE.plaster, border: '1px solid rgba(239, 232, 218, 0.2)', borderRadius: '10px' }}>
       <Remove />
     </IconButton>
     <Typography component="span" sx={{ ...TYPE.number, fontSize: 22, color: PALETTE.plaster, fontVariantNumeric: 'tabular-nums' }}>
       {value}°
     </Typography>
-    <IconButton aria-label={`Raise the ${label.toLowerCase()} limit`} disabled={disabled} onClick={() => onChange(value + 1)}
+    <IconButton data-counter aria-label={`Raise the ${label.toLowerCase()} limit`} disabled={disabled} onClick={() => onChange(value + 1)}
       sx={{ width: 44, height: 44, color: PALETTE.plaster, border: '1px solid rgba(239, 232, 218, 0.2)', borderRadius: '10px' }}>
       <Add />
     </IconButton>
