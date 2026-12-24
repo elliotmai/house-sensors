@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Box, Typography, TextField, InputAdornment, ButtonBase } from '@mui/material';
+import { Box, Card, CardContent, Typography, Chip, TextField, InputAdornment, ButtonBase } from '@mui/material';
 import Info from '@mui/icons-material/Info';
 import Warning from '@mui/icons-material/Warning';
 import ErrorIcon from '@mui/icons-material/Error';
@@ -9,9 +9,7 @@ import ExpandMore from '@mui/icons-material/ExpandMore';
 import ExpandLess from '@mui/icons-material/ExpandLess';
 import ContentCopy from '@mui/icons-material/ContentCopy';
 import ExportButton from './ExportButton';
-import { C, MOTION, RADIUS, SHADOW } from '../config/theme.js';
-import { Page, PageTitle, Panel, Segmented, Empty } from './pieces.jsx';
-import { enter } from './motion.js';
+import { C } from '../config/theme.js';
 
 const LOG_COLUMNS = [
   { key: 'timestamp', label: 'Timestamp' },
@@ -88,7 +86,7 @@ const Highlighted = ({ text, query }) => {
   );
 };
 
-const LogItem = ({ log, query, i }) => {
+const LogItem = ({ log, query }) => {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const { color, Icon, word } = styleOf(log);
@@ -101,12 +99,7 @@ const LogItem = ({ log, query, i }) => {
   };
 
   return (
-    <Box sx={{
-      mb: 1.25, overflow: 'hidden', bgcolor: C.surface, borderRadius: RADIUS.card, boxShadow: SHADOW.rest,
-      transition: `box-shadow ${MOTION.base} ${MOTION.ease}, transform ${MOTION.base} ${MOTION.ease}`,
-      '@media (hover: hover)': { '&:hover': { boxShadow: SHADOW.lift, transform: 'translateY(-2px)' } },
-      ...(i < 8 ? enter(2 + i) : {}),
-    }}>
+    <Card sx={{ mb: 1, boxShadow: '0 1px 2px rgba(28, 48, 40, 0.05)', border: '1px solid rgba(28, 48, 40, 0.06)' }}>
       <ButtonBase
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
@@ -137,7 +130,7 @@ const LogItem = ({ log, query, i }) => {
           </Typography>
           <Box>
             <ButtonBase onClick={onCopy} aria-label="Copy this log line"
-              sx={{ minHeight: 44, px: 1.5, gap: 0.75, borderRadius: RADIUS.control, border: `1px solid ${C.line}`, fontSize: 13, fontWeight: 600, color: C.accent }}>
+              sx={{ minHeight: 44, px: 1.5, gap: 0.75, borderRadius: '10px', border: '1px solid rgba(0, 0, 0, 0.14)', fontSize: 13, fontWeight: 600, color: C.accent }}>
               <ContentCopy aria-hidden="true" sx={{ fontSize: 16 }} />
               {copied ? 'Copied' : 'Copy line'}
             </ButtonBase>
@@ -147,9 +140,22 @@ const LogItem = ({ log, query, i }) => {
           </Box>
         </Box>
       )}
-    </Box>
+    </Card>
   );
 };
+
+const chipSx = (active) => ({
+  minHeight: 44,
+  px: 1.25,
+  fontSize: 13,
+  fontWeight: 600,
+  borderRadius: '999px',
+  bgcolor: active ? C.ink : '#ffffff',
+  color: active ? '#ffffff' : C.ink,
+  border: '1px solid rgba(0, 0, 0, 0.14)',
+  '&:hover': { bgcolor: active ? C.ink : 'rgba(0, 0, 0, 0.04)' },
+  '&.Mui-focusVisible': { outline: `2px solid ${C.accent}`, outlineOffset: 2 },
+});
 
 const Logs = ({ logs }) => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -191,61 +197,77 @@ const Logs = ({ logs }) => {
 
   if (!logs || logs.length === 0) {
     return (
-      <Page sx={{ maxWidth: 860 }}>
-        <PageTitle title="Logs">What the monitor at the house has been doing.</PageTitle>
-        <Panel><Empty Icon={Inbox} title="No logs available">Messages from the monitor show up here.</Empty></Panel>
-      </Page>
+      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '50vh', color: C.mute }}>
+        <Inbox sx={{ fontSize: 48, opacity: 0.3, mb: 1.5 }} />
+        <Typography variant="body2">No logs available</Typography>
+      </Box>
     );
   }
 
   return (
-    <Page sx={{ maxWidth: 860 }}>
-      <PageTitle
-        title="Logs"
-        actions={(
-          <ExportButton
-            filename="house-weather-logs"
-            columns={LOG_COLUMNS}
-            rows={exportRows}
-            disabled={exportRows.length === 0}
-            sx={{ fontSize: '14px' }}
+    <Box sx={{ p: 2, maxWidth: '760px', mx: 'auto', boxSizing: 'border-box' }}>
+      <Card sx={{ mb: 2, boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)' }}>
+        <CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 } }}>
+          <TextField
+            fullWidth
+            size="small"
+            placeholder="Search logs..."
+            aria-label="Search logs"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon sx={{ fontSize: 20, color: C.mute }} />
+                </InputAdornment>
+              ),
+              sx: {
+                fontSize: '16px', // under 16px, iOS zooms the page in when the field is focused
+                '& .MuiOutlinedInput-notchedOutline': { borderColor: 'rgba(0, 0, 0, 0.12)' },
+              },
+            }}
           />
-        )}
-      >
-        <span role="status">Showing {filteredLogs.length} of {logs.length} logs</span>
-      </PageTitle>
+        </CardContent>
+      </Card>
 
-      <Panel i={1} sx={{ mb: 2.5 }}>
-        <TextField
-          fullWidth
-          size="small"
-          placeholder="Search logs..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          inputProps={{ 'aria-label': 'Search logs' }}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon sx={{ fontSize: 20, color: C.mute }} />
-              </InputAdornment>
-            ),
-            sx: { fontSize: '16px' }, // under 16px, iOS zooms the page in when the field is focused
-          }}
+      <Box role="group" aria-label="Filter by level" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 1.5 }}>
+        {LEVELS.map(({ key, label }) => (
+          <Chip key={key} label={label} clickable onClick={() => setLevelFilter(key)}
+            aria-pressed={levelFilter === key} sx={chipSx(levelFilter === key)} />
+        ))}
+      </Box>
+
+      <Box role="group" aria-label="Filter by time" sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 2 }}>
+        {RANGES.map(({ key, label }) => (
+          <Chip key={key} label={label} clickable onClick={() => setTimeFilter(key)}
+            aria-pressed={timeFilter === key} sx={chipSx(timeFilter === key)} />
+        ))}
+      </Box>
+
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, mb: 1.5 }}>
+        <Typography role="status" variant="caption" sx={{ color: C.mute, fontSize: '12px' }}>
+          Showing {filteredLogs.length} of {logs.length} logs
+        </Typography>
+        <ExportButton
+          filename="house-weather-logs"
+          columns={LOG_COLUMNS}
+          rows={exportRows}
+          disabled={exportRows.length === 0}
         />
-        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1.5, mt: 1.5 }}>
-          <Segmented label="Filter by level" options={LEVELS} value={levelFilter} onChange={setLevelFilter} />
-          <Segmented label="Filter by time" options={RANGES} value={timeFilter} onChange={setTimeFilter} />
-        </Box>
-      </Panel>
+      </Box>
 
       {filteredLogs.length > 0 ? (
         filteredLogs.map((log, index) => (
-          <LogItem key={`${log.unix_timestamp ?? ''}-${index}`} i={index} log={log} query={searchQuery} />
+          <LogItem key={`${log.unix_timestamp ?? ''}-${index}`} log={log} query={searchQuery} />
         ))
       ) : (
-        <Panel><Empty Icon={SearchIcon} title="No logs match your filters">Try a wider time range, another level, or fewer search words.</Empty></Panel>
+        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '30vh', color: C.mute }}>
+          <SearchIcon sx={{ fontSize: 48, opacity: 0.3, mb: 1.5 }} />
+          <Typography variant="body2">No logs match your filters</Typography>
+          <Typography variant="caption" sx={{ mt: 0.5 }}>Try a wider time range, another level, or fewer search words.</Typography>
+        </Box>
       )}
-    </Page>
+    </Box>
   );
 };
 

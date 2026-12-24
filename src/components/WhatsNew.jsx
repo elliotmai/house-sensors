@@ -8,7 +8,7 @@ import {
   Box,
 } from '@mui/material';
 import { WHATS_NEW } from '../config/whatsNew';
-import { C, TYPE } from '../config/theme.js';
+import { C } from '../config/theme.js';
 
 const STORAGE_KEY = 'pool-heater-monitor.whatsNewSeen';
 
@@ -103,7 +103,7 @@ function WhatsNew() {
           <Box sx={{ fontSize: '32px', lineHeight: 1 }}>🏠</Box>
           <Typography
             variant="h6"
-            sx={{ ...TYPE.title, mt: 1 }}
+            sx={{ mt: 1, fontWeight: 600, letterSpacing: '-0.4px' }}
           >
             What's new
           </Typography>

@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { Dialog, useMediaQuery } from '@mui/material';
-import { C, MOTION } from '../config/theme.js';
+import { PALETTE } from './houseCanvas';
+import { MOTION } from '../config/theme.js';
 
 /**
  * The closer view's frame: it grows out of whatever was tapped and shrinks back
@@ -41,7 +42,7 @@ const DetailDialog = ({ open, onClose, originRef, children }) => {
       PaperProps={{ sx: {
         m: { xs: 0, sm: 4 }, width: { xs: '100%', sm: 560 }, maxWidth: { xs: '100%', sm: 'calc(100% - 64px)' },
         maxHeight: { xs: '90dvh', sm: 'calc(100% - 64px)' }, overflowX: 'hidden',
-        bgcolor: C.surface, backgroundImage: 'none', color: C.ink,
+        bgcolor: PALETTE.wall, backgroundImage: 'none', color: PALETTE.plaster,
         borderRadius: { xs: '20px 20px 0 0', sm: '20px' },
       } }}
     >

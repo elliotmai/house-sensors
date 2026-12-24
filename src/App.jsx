@@ -20,7 +20,6 @@ import Overview from './components/Overview';
 import LoadingScreen from './components/LoadingScreen';
 import StateMessage from './components/StateMessage';
 import WhatsNew from './components/WhatsNew';
-import { Page, Loading } from './components/pieces.jsx';
 import { fetchInitialData, fetchBackgroundData, countReportingSensors, fetchComfortDefaults } from './services/api';
 import { parseComfortDefaults, DEFAULT_COMFORT } from './config/comfort';
 import { setSensorConfig, getEnabledSensors } from './config/settingsUtils';
@@ -194,7 +193,6 @@ function App() {
           comfortDefaults={data.comfortDefaults}
           onRangeChange={handleRangeChange}
           focus={chartFocus}
-          historyReady={historyReady}
         />;
       case 2:
         return <Stats sensorConfig={data.sensorConfig} latest={data.latest} comfortDefaults={data.comfortDefaults} />;
@@ -344,7 +342,7 @@ function App() {
 
       {/* Content Area */}
       <Box sx={wide
-        ? { ml: topMenu ? 0 : `${RAIL}px`, pt: topMenu ? `${TOPBAR}px` : 0, minHeight: '100svh', display: 'flex', flexDirection: 'column' }
+        ? { ml: topMenu ? 0 : `${RAIL}px`, pt: topMenu ? `${TOPBAR}px` : currentTab === 0 || loading || !connected ? 0 : 2, minHeight: '100svh', display: 'flex', flexDirection: 'column' }
         : { mt: '44px', minHeight: 'calc(100svh - 124px)' }}
       >
         {error && connected && (
@@ -382,7 +380,7 @@ function App() {
             Check that you’re online, then try again. We also keep trying every minute.
           </StateMessage>
         ) : (
-          <Suspense key={currentTab} fallback={<Page><Loading label="Opening…" /></Page>}>
+          <Suspense key={currentTab} fallback={<Typography role="status" sx={{ p: 3, fontSize: 15, color: C.mute }}>Opening…</Typography>}>
             {renderTabContent()}
           </Suspense>
         )}
