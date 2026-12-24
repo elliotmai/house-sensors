@@ -1,0 +1,84 @@
+{
+  "name": "The outdoor chart and Trends change with the range and the readings you pick",
+  "steps": [
+    {
+      "do": "open",
+      "path": "/"
+    },
+    {
+      "do": "press",
+      "name": "Got it"
+    },
+    {
+      "do": "press",
+      "name": "Outdoor chart"
+    },
+    {
+      "do": "see",
+      "text": "Outside now"
+    },
+    {
+      "do": "press",
+      "name": "7D"
+    },
+    {
+      "do": "see",
+      "text": "All readings, last 7 days"
+    },
+    {
+      "do": "press",
+      "name": "Outdoor Temp"
+    },
+    {
+      "do": "see",
+      "text": "Nothing is turned on"
+    },
+    {
+      "do": "press",
+      "name": "Outdoor Temp"
+    },
+    {
+      "do": "see",
+      "text": "Outside now"
+    },
+    {
+      "do": "press",
+      "name": "30D"
+    },
+    {
+      "do": "see",
+      "text": "Hourly averages"
+    },
+    {
+      "do": "press",
+      "name": "24H"
+    },
+    {
+      "do": "press",
+      "name": "Earlier readings"
+    },
+    {
+      "do": "see",
+      "text": "Jump to now"
+    },
+    {
+      "do": "press",
+      "name": "Jump to now"
+    },
+    {
+      "do": "gone",
+      "text": "Jump to now"
+    },
+    {
+      "do": "reload"
+    },
+    {
+      "do": "press",
+      "name": "Trends"
+    },
+    {
+      "do": "see",
+      "text": "By hour of day"
+    }
+  ]
+}

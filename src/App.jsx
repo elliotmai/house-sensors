@@ -130,6 +130,7 @@ function App() {
       setData(prev => ({
         ...prev,
         historical: background.historical,
+        historyRange: selectedRange,
         logs: background.logs,
       }));
     } catch (err) {
@@ -190,6 +191,9 @@ function App() {
         return <Trends
           latest={data.latest}
           historical={data.historical}
+          historyRange={data.historyRange}
+          failed={error}
+          onRetry={retry}
           comfortDefaults={data.comfortDefaults}
           onRangeChange={handleRangeChange}
           focus={chartFocus}
