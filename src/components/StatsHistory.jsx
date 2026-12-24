@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Box, Button, Typography } from '@mui/material';
-import { Panel, Segmented } from './StatsPieces.jsx';
+import { Panel, Segmented } from './pieces.jsx';
 import { Dot, Key, Row, Seen, Span, Track, scaleOf, FOCUS } from './StatsParts.jsx';
 import { deg, day } from './StatsCompare.jsx';
 import { C } from '../config/theme.js';

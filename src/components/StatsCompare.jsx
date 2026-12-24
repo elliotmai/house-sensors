@@ -5,7 +5,7 @@ import AcUnit from '@mui/icons-material/AcUnit';
 import Whatshot from '@mui/icons-material/Whatshot';
 import SwapVert from '@mui/icons-material/SwapVert';
 import Sensors from '@mui/icons-material/Sensors';
-import { Figure, Panel } from './StatsPieces.jsx';
+import { Figure, Panel } from './pieces.jsx';
 import { Count, Key, Row, Seen, Span, Tick, Track, scaleOf } from './StatsParts.jsx';
 import { COMFORT_WORD, comfortState, resolveComfort } from '../config/comfort';
 import { averageOf, roomRange, shortNames } from '../config/house';
