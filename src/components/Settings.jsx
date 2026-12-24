@@ -2,39 +2,21 @@ import React, { useState, useEffect, useRef } from 'react';
 import { HIVE_SIGN_IN_URL, ownerSignIn } from '../config/hive';
 import ComfortRanges from './ComfortRanges';
 import {
-  Box,
-  Typography,
-  TextField,
-  Button,
-  Alert,
-  Snackbar,
-  Divider,
-  InputAdornment,
-  Switch,
-  FormControlLabel,
-  // Chip,
-  CircularProgress,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogContentText,
-  DialogActions,
+  Box, Typography, Button, Alert, Snackbar, Collapse, CircularProgress,
+  Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions,
 } from '@mui/material';
-import Save from '@mui/icons-material/Save';
 import Refresh from '@mui/icons-material/Refresh';
-import RestartAlt from '@mui/icons-material/RestartAlt';
-import UsbOff from '@mui/icons-material/UsbOff';
+import ExpandMore from '@mui/icons-material/ExpandMore';
 import ExportButton from './ExportButton';
-import { CONFIG } from '../config/config';
+import SensorEditor from './SensorEditor';
+import SaveBar from './SaveBar';
+import DeviceControls from './DeviceControls';
+import { describeRestart, describeSdrReset } from './deviceStatus.js';
 import {
-  updateSensorConfig,
-  logSensorEvent,
-  requestPiRestart,
-  fetchRestartStatus,
-  requestSdrReset,
-  fetchSdrResetStatus,
+  updateSensorConfig, logSensorEvent, requestPiRestart, fetchRestartStatus,
+  requestSdrReset, fetchSdrResetStatus,
 } from '../services/api';
-import { C, RADIUS, TYPE } from '../config/theme.js';
+import { C, MOTION, RADIUS } from '../config/theme.js';
 import { Page, PageTitle, Panel } from './pieces.jsx';
 
 const SENSOR_CONFIG_COLUMNS = [
@@ -47,108 +29,26 @@ const SENSOR_CONFIG_COLUMNS = [
   { key: 'last_seen', label: 'Last Seen' },
 ];
 
-const fmtTime = (unixSec) =>
-  new Date(unixSec * 1000).toLocaleString('en-US', {
-    month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
-  });
-
-/** Is the Pi still writing readings? `lastReadingSec` is its newest heartbeat. */
-const piIsWriting = (lastReadingSec) =>
-  !!lastReadingSec && (Date.now() / 1000 - lastReadingSec) / 60 <= CONFIG.PI_SILENT_AFTER_MINS;
-
-/**
- * What an unacknowledged command means — which is not one thing.
- *
- * "Nobody picked this up" used to be reported as "the monitor isn't looping",
- * but the heartbeat can say otherwise: if readings are still arriving, the loop
- * IS running and it's the command read that's failing (the Pi logs that now).
- * Those need different fixes, so don't state the one we haven't checked.
- */
-const neverPickedUp = (requested, waitedMins, lastReadingSec) => {
-  const mins = Math.round(waitedMins);
-  if (piIsWriting(lastReadingSec)) {
-    return {
-      text: `${requested} — never picked up (${mins} min ago), but readings are still arriving, so the monitor is running. It's the command read that's failing — check Logs.`,
-      severity: 'warning',
-    };
-  }
-  const silence = lastReadingSec
-    ? `no readings since ${fmtTime(lastReadingSec)}`
-    : 'no readings at all';
-  return {
-    text: `${requested} — never picked up (${mins} min ago), and ${silence}. The monitor isn't running: check the Pi's power and internet.`,
-    severity: 'warning',
-  };
+/** What a field reads as before anyone edits it, to tell a real change from a typed-and-undone one. */
+const savedValue = (id, cfg, field) => {
+  if (field === 'enabled') return cfg?.enabled !== false;
+  if (field === 'displayName') return cfg?.displayName || id;
+  if (field === 'color') return cfg?.color || C.accent;
+  return cfg?.[field] || '';
 };
 
-/**
- * Plain-language state of the last restart request.
- *
- * The awkward case is a request the monitor restarted out from under: it only
- * honors requests newer than its own start, so anything older is dropped — and
- * that used to leave the node reading 'requested' forever, which looked exactly
- * like a monitor that had died. The Pi now marks those superseded.
- */
-const describeRestart = (cmd, lastReadingSec) => {
-  if (!cmd || !cmd.requested_at) return null;
-  const requested = `Requested ${fmtTime(cmd.requested_at)}`;
-  if (cmd.completed_at && cmd.completed_at >= cmd.requested_at) {
-    return { text: `${requested} — monitor restarted ${fmtTime(cmd.completed_at)}.`, severity: 'success' };
-  }
-  if (cmd.status === 'superseded' && cmd.handled_at >= cmd.requested_at) {
-    return {
-      text: `${requested} — the monitor had already restarted by ${fmtTime(cmd.handled_at)}, so this request was dropped. Nothing is pending.`,
-      severity: 'info',
-    };
-  }
-  if (cmd.handled_at && cmd.handled_at >= cmd.requested_at) {
-    return { text: `${requested} — picked up by the Pi ${fmtTime(cmd.handled_at)}, restarting.`, severity: 'info' };
-  }
-  const waitedMins = (Date.now() / 1000 - cmd.requested_at) / 60;
-  if (waitedMins > 12) return neverPickedUp(requested, waitedMins, lastReadingSec);
-  return { text: `${requested} — waiting for the Pi to pick it up (checks once a cycle).`, severity: 'info' };
-};
-
-/**
- * Plain-language state of the last USB reset. The Pi reports which step in the
- * ladder worked, so this can say what actually fixed things rather than just
- * "done" — and, when nothing did, that the dongle really does need hands on it.
- */
-const describeSdrReset = (cmd, lastReadingSec) => {
-  if (!cmd || !cmd.requested_at) return null;
-  const requested = `Requested ${fmtTime(cmd.requested_at)}`;
-  const done = cmd.completed_at && cmd.completed_at >= cmd.requested_at;
-  if (done) {
-    return {
-      text: `${requested} — ${cmd.summary || 'finished'}`,
-      severity: cmd.status === 'completed' ? 'success' : 'error',
-    };
-  }
-  if (cmd.handled_at && cmd.handled_at >= cmd.requested_at) {
-    // The ladder takes a few minutes at most. Much longer than that and the
-    // monitor died partway through, which is worth saying rather than leaving
-    // "working on it" on screen indefinitely.
-    const runningMins = (Date.now() / 1000 - cmd.handled_at) / 60;
-    if (runningMins > 20) {
-      return {
-        text: `${requested} — the Pi started the reset but never reported back, so it stopped partway through. Try again.`,
-        severity: 'warning',
-      };
-    }
-    return { text: `${requested} — the Pi is working through the reset steps.`, severity: 'info' };
-  }
-  const waitedMins = (Date.now() / 1000 - cmd.requested_at) / 60;
-  if (waitedMins > 12) return neverPickedUp(requested, waitedMins, lastReadingSec);
-  return { text: `${requested} — waiting for the Pi to pick it up (checks once a cycle).`, severity: 'info' };
-};
+const GRID = { listStyle: 'none', m: 0, p: 0, display: 'grid', gap: 1.5, alignItems: 'start', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' } };
 
 const Settings = ({ sensorConfig, latest, onRefresh }) => {
-  const [settings, setSettings] = useState({});
+  const [edits, setEdits] = useState({}); // unsaved changes only, so a refresh never wipes them
+  const [saveState, setSaveState] = useState('idle'); // idle | saving | saved | refused
+  const [reason, setReason] = useState('');
+  const [offOpen, setOffOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [sending, setSending] = useState(null); // 'restart' | 'sdr'
   const [ownerOk, setOwnerOk] = useState(false);
   useEffect(() => { ownerSignIn().then((st) => setOwnerOk(st === 'owner')); }, []);
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
-  const [hasChanges, setHasChanges] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [restartOpen, setRestartOpen] = useState(false);
   const [restartCmd, setRestartCmd] = useState(null);
   const restartPoll = useRef(null);
@@ -169,27 +69,24 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
     };
   }, []);
 
-  // Load sensor config when it changes
   useEffect(() => {
-    if (sensorConfig) {
-      setSettings(sensorConfig);
-      setHasChanges(false);
-    }
-  }, [sensorConfig]);
+    if (saveState !== 'saved') return undefined;
+    const t = setTimeout(() => setSaveState('idle'), 4000);
+    return () => clearTimeout(t);
+  }, [saveState]);
 
-  const handleSensorChange = (sensorKey, field, value) => {
-    setSettings(prev => ({
-      ...prev,
-      [sensorKey]: {
-        ...prev[sensorKey],
-        [field]: value
-      }
-    }));
-    setHasChanges(true);
+  const settings = Object.fromEntries(Object.entries(sensorConfig || {}).map(([id, cfg]) => [id, { ...cfg, ...edits[id] }]));
+  const changedIds = Object.keys(edits).filter((id) => settings[id]
+    && Object.keys(edits[id]).some((field) => savedValue(id, settings[id], field) !== savedValue(id, sensorConfig[id], field)
+      || (field === 'displayName' && edits[id][field] === '')));
+
+  const handleSensorChange = (id, field, value) => {
+    setEdits((prev) => ({ ...prev, [id]: { ...prev[id], [field]: value } }));
+    setSaveState('idle');
   };
 
   const handleSave = async () => {
-    setSaving(true);
+    setSaveState('saving');
     try {
       // Diff against the last-saved config to record what changed as a sensor
       // event (rename / move / enable / disable) — the audit trail.
@@ -209,110 +106,87 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
         if (newEnabled !== oldEnabled) events.push([id, newEnabled ? 'enabled' : 'disabled', {}]);
       });
 
-      // Update each sensor's configuration in the house database
-      await Promise.all(Object.entries(settings).map(([sensorId, config]) =>
-        updateSensorConfig(sensorId, config)
-      ));
+      // Update each sensor's configuration in the house database. A refused
+      // write comes back as false, and must not be reported as saved.
+      const results = await Promise.all(Object.entries(settings).map(async ([id, config]) =>
+        [id, await updateSensorConfig(id, config)]));
+      const refused = new Set(results.filter(([, ok]) => ok === false).map(([id]) => id));
 
       // Record the change events (best-effort; don't fail the save on these)
-      await Promise.all(events.map(([id, ev, extra]) => logSensorEvent(id, ev, extra)));
+      const saved = events.filter(([id]) => !refused.has(id));
+      await Promise.all(saved.map(([id, ev, extra]) => logSensorEvent(id, ev, extra)));
 
-      setSnackbar({
-        open: true,
-        message: events.length
-          ? `Saved · logged ${events.length} change${events.length !== 1 ? 's' : ''}`
-          : 'Settings saved.',
-        severity: 'success'
-      });
-      setHasChanges(false);
-      
+      if (refused.size) {
+        setReason('The house database didn’t accept the change. Check that you’re signed in, then try again.');
+        setSaveState('refused');
+        return;
+      }
+
       // Refresh data to get updated sensor config
-      if (onRefresh) {
-        await onRefresh();
+      if (onRefresh) await onRefresh();
+      setEdits({});
+      setSaveState('saved');
+      if (saved.length) {
+        setSnackbar({ open: true, message: `Saved · logged ${saved.length} change${saved.length !== 1 ? 's' : ''}`, severity: 'success' });
       }
     } catch (error) {
-      setSnackbar({
-        open: true,
-        message: 'Error saving settings: ' + error.message,
-        severity: 'error'
-      });
-    } finally {
-      setSaving(false);
+      setReason(`Error saving settings: ${error.message}`);
+      setSaveState('refused');
     }
   };
 
-  const handleRestart = async () => {
-    setRestartOpen(false);
-    const ok = await requestPiRestart();
-    setSnackbar({
-      open: true,
-      message: ok
-        ? 'Restart requested — watch below to see whether the Pi picks it up.'
-        : 'Failed to send restart request.',
-      severity: ok ? 'info' : 'error',
-    });
+  /** Send one request to the Pi, then follow it until it is done or `minutes` pass. */
+  const sendCommand = async ({ name, request, fetchStatus, setCmd, poll, minutes, sent, failed }) => {
+    setSending(name);
+    const ok = await request();
+    setSending(null);
+    setSnackbar({ open: true, message: ok ? sent : failed, severity: ok ? 'info' : 'error' });
     if (!ok) return;
 
-    // Follow the request through instead of assuming it landed: the Pi only
-    // checks once per ~5-min cycle, so poll for a couple of cycles and stop.
-    setRestartCmd(await fetchRestartStatus());
+    // The Pi only checks once per ~5-min cycle, so follow the request through.
+    setCmd(await fetchStatus());
     const started = Date.now();
-    if (restartPoll.current) clearInterval(restartPoll.current);
-    restartPoll.current = setInterval(async () => {
-      const cmd = await fetchRestartStatus();
-      setRestartCmd(cmd);
+    if (poll.current) clearInterval(poll.current);
+    poll.current = setInterval(async () => {
+      const cmd = await fetchStatus();
+      setCmd(cmd);
       const done = cmd?.completed_at && cmd.completed_at >= cmd.requested_at;
-      if (done || Date.now() - started > 12 * 60 * 1000) {
-        clearInterval(restartPoll.current);
-        restartPoll.current = null;
+      if (done || Date.now() - started > minutes * 60 * 1000) {
+        clearInterval(poll.current);
+        poll.current = null;
       }
     }, 15000);
   };
 
-  const handleSdrReset = async () => {
-    setSdrOpen(false);
-    const ok = await requestSdrReset();
-    setSnackbar({
-      open: true,
-      message: ok
-        ? 'USB reset requested — the Pi will work through the reset steps and report back below.'
-        : 'Failed to send the USB reset request.',
-      severity: ok ? 'info' : 'error',
+  const handleRestart = () => {
+    setRestartOpen(false);
+    sendCommand({
+      name: 'restart', request: requestPiRestart, fetchStatus: fetchRestartStatus, setCmd: setRestartCmd, poll: restartPoll, minutes: 12,
+      sent: 'Restart requested — watch below to see whether the Pi picks it up.',
+      failed: 'Failed to send restart request.',
     });
-    if (!ok) return;
+  };
 
-    // The ladder itself takes a couple of minutes on top of the Pi's ~5-min
-    // command check, so poll a little longer than the restart flow does.
-    setSdrCmd(await fetchSdrResetStatus());
-    const started = Date.now();
-    if (sdrPoll.current) clearInterval(sdrPoll.current);
-    sdrPoll.current = setInterval(async () => {
-      const cmd = await fetchSdrResetStatus();
-      setSdrCmd(cmd);
-      const done = cmd?.completed_at && cmd.completed_at >= cmd.requested_at;
-      if (done || Date.now() - started > 15 * 60 * 1000) {
-        clearInterval(sdrPoll.current);
-        sdrPoll.current = null;
-      }
-    }, 15000);
+  const handleSdrReset = () => {
+    setSdrOpen(false);
+    sendCommand({
+      name: 'sdr', request: requestSdrReset, fetchStatus: fetchSdrResetStatus, setCmd: setSdrCmd, poll: sdrPoll, minutes: 15,
+      sent: 'USB reset requested — the Pi will work through the reset steps and report back below.',
+      failed: 'Failed to send the USB reset request.',
+    });
   };
 
   const handleRefresh = async () => {
-    if (onRefresh) {
-      await onRefresh();
-      setSnackbar({
-        open: true,
-        message: 'Data refreshed.',
-        severity: 'info'
-      });
-    }
+    if (!onRefresh) return;
+    setRefreshing(true);
+    await onRefresh();
+    setRefreshing(false);
+    setSnackbar({ open: true, message: 'Data refreshed.', severity: 'info' });
   };
 
   // The heartbeat is what separates "the monitor is gone" from "the monitor is
   // fine and the command read is failing", so both messages get to see it.
   const lastReadingSec = latest?.unix_timestamp || null;
-  const restartStatus = describeRestart(restartCmd, lastReadingSec);
-  const sdrStatus = describeSdrReset(sdrCmd, lastReadingSec);
   const sensorEntries = Object.entries(settings);
   // Exports what's on screen, so it includes edits that haven't been saved yet.
   const sensorConfigRows = sensorEntries.map(([sensorId, config]) => ({
@@ -324,332 +198,77 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
     status: config.status || '',
     last_seen: config.lastSeen ? new Date(config.lastSeen * 1000).toISOString() : '',
   }));
-  const enabledSensors = sensorEntries.filter(([_, config]) => config.enabled !== false);
-  const disabledSensors = sensorEntries.filter(([_, config]) => config.enabled === false);
+  // Grouped by what is saved, so a card never jumps away while it is being edited.
+  const active = sensorEntries.filter(([id]) => sensorConfig[id].enabled !== false);
+  const off = sensorEntries.filter(([id]) => sensorConfig[id].enabled === false);
+  const offChanged = off.some(([id]) => changedIds.includes(id));
+  const card = (compact) => ([id, sensor], index) => (
+    <SensorEditor key={id} id={id} sensor={sensor} index={index} compact={compact}
+      changed={changedIds.includes(id)} busy={saveState === 'saving'} onChange={handleSensorChange} />
+  );
 
   return (
-    <Page sx={{ maxWidth: 960 }}>
-      <PageTitle title="Settings">Name your sensors, set comfort ranges and look after the monitor.</PageTitle>
+    <Page sx={{ maxWidth: 1080 }}>
+      <PageTitle
+        title="Settings"
+        actions={(
+          <Button variant="outlined" onClick={handleRefresh} disabled={refreshing}
+            startIcon={refreshing ? <CircularProgress size={16} color="inherit" /> : <Refresh />}
+            sx={{ borderRadius: RADIUS.control, textTransform: 'none', fontWeight: 700 }}>
+            {refreshing ? 'Refreshing…' : 'Refresh Data'}
+          </Button>
+        )}
+      >
+        {sensorEntries.length
+          ? `${active.length} ${active.length === 1 ? 'sensor' : 'sensors'} on, ${off.length} off. Saved settings show on every device.`
+          : 'Your sensors, comfort ranges and the monitor.'}
+      </PageTitle>
       <OwnerNotice />
-      {/* Info Card
-      <Card sx={{ boxShadow: '0 1px 3px rgba(28, 48, 40, 0.08)', mb: 2, bgcolor: C.page }}>
-        <CardContent>
-          <Box sx={{ display: 'flex', alignItems: 'start', gap: 1.5, mb: 1 }}>
-            <CloudSync sx={{ color: C.accent, mt: 0.5 }} />
-            <Box sx={{ flex: 1 }}>
-              <Typography
-                variant="body2"
-                sx={{
-                  fontSize: '13px',
-                  color: C.ink,
-                  mb: 1,
-                  fontWeight: 600
-                }}
-              >
-                Synced configuration
-              </Typography>
-              <Typography
-                variant="body2"
-                sx={{
-                  fontSize: '12px',
-                  color: C.mute,
-                  mb: 1
-                }}
-              >
-                Sensor settings are saved to the house database and synced across all devices. New sensors are added automatically when they first report.
-              </Typography>
-              <Chip 
-                label={`${sensorEntries.length} sensor${sensorEntries.length !== 1 ? 's' : ''} in database`}
-                size="small"
-                color="primary"
-                sx={{ mt: 0.5 }}
-              />
-            </Box>
-          </Box>
-        </CardContent>
-      </Card> */}
 
-      {/* Sensor Settings */}
       <Panel
         title="Sensors"
         i={1}
         sx={{ mb: 2.5 }}
         action={(
-          <ExportButton
-            filename="house-weather-sensors"
-            columns={SENSOR_CONFIG_COLUMNS}
-            rows={sensorConfigRows}
-            disabled={sensorConfigRows.length === 0}
-            sx={{ fontSize: '14px' }}
-          />
+          <ExportButton filename="house-weather-sensors" columns={SENSOR_CONFIG_COLUMNS} rows={sensorConfigRows}
+            disabled={sensorConfigRows.length === 0} sx={{ fontSize: '14px' }} />
         )}
       >
-          {sensorEntries.length === 0 ? (
-            <Alert severity="info">
-              No sensors yet. A sensor appears here after its first reading.
-            </Alert>
-          ) : (
-            <>
-              {/* Enabled Sensors */}
-              {enabledSensors.length > 0 && (
-                <>
-                  <Typography component="h3" sx={{ fontSize: 14, fontWeight: 600, color: C.mute, mb: 1.5 }}>
-                    Active Sensors ({enabledSensors.length})
-                  </Typography>
-                  {enabledSensors.map(([key, sensor], index) => (
-                    <Box key={key} sx={{ bgcolor: C.page, borderRadius: RADIUS.card, p: 2, mt: index > 0 ? 1.5 : 0, '& .MuiOutlinedInput-root': { bgcolor: C.surface } }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
-                        <Typography sx={{ ...TYPE.title, fontSize: 16, color: C.ink, minWidth: 0, overflowWrap: 'anywhere' }}>
-                          {key}
-                        </Typography>
-                        <FormControlLabel
-                          control={
-                            <Switch
-                              checked={sensor.enabled !== false}
-                              onChange={(e) => handleSensorChange(key, 'enabled', e.target.checked)}
-                              size="small"
-                            />
-                          }
-                          label={
-                            <Typography variant="caption" sx={{ fontSize: '12px', color: C.mute }}>
-                              {sensor.enabled !== false ? 'Enabled' : 'Disabled'}
-                            </Typography>
-                          }
-                        />
-                      </Box>
-
-                      <Box sx={{ display: 'flex', gap: 2, mb: 1 }}>
-                        <TextField
-                          label="Display Name"
-                          value={sensor.displayName || key}
-                          onChange={(e) => handleSensorChange(key, 'displayName', e.target.value)}
-                          fullWidth
-                          size="small"
-                          variant="outlined"
-                        />
-
-                        <TextField
-                          label="Color"
-                          type="color"
-                          inputProps={{ style: { height: 44, width: 44, padding: 4, cursor: "pointer" } }}
-                          value={sensor.color || C.accent}
-                          onChange={(e) => handleSensorChange(key, 'color', e.target.value)}
-                          size="small"
-                          variant="outlined"
-                          sx={{ width: '120px' }}
-                          InputProps={{
-                            startAdornment: (
-                              <InputAdornment position="start">
-                                <Box
-                                  sx={{
-                                    width: 16,
-                                    height: 16,
-                                    borderRadius: '50%',
-                                    bgcolor: sensor.color || C.accent,
-                                    border: '1px solid rgba(0,0,0,0.1)'
-                                  }}
-                                />
-                              </InputAdornment>
-                            ),
-                          }}
-                        />
-                      </Box>
-
-                      <TextField
-                        label="Location"
-                        placeholder="e.g. Living Room, Garage, Outdoor"
-                        value={sensor.location || ''}
-                        onChange={(e) => handleSensorChange(key, 'location', e.target.value)}
-                        fullWidth
-                        size="small"
-                        variant="outlined"
-                        helperText="Changing this logs a 'moved' event in the sensor timeline"
-                      />
-                    </Box>
-                  ))}
-                </>
-              )}
-
-              {/* Disabled Sensors */}
-              {disabledSensors.length > 0 && (
-                <>
-                  {enabledSensors.length > 0 && <Box sx={{ height: 24 }} />}
-                  <Typography component="h3" sx={{ fontSize: 14, fontWeight: 600, color: C.mute, mb: 1.5 }}>
-                    Disabled Sensors ({disabledSensors.length})
-                  </Typography>
-                  {disabledSensors.map(([key, sensor], index) => (
-                    <Box key={key} sx={{ bgcolor: C.page, borderRadius: RADIUS.card, p: 2, mt: index > 0 ? 1.5 : 0, '& .MuiOutlinedInput-root': { bgcolor: C.surface } }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5, opacity: 0.6 }}>
-                        <Typography sx={{ ...TYPE.title, fontSize: 16, color: C.ink, minWidth: 0, overflowWrap: 'anywhere' }}>
-                          {key}
-                        </Typography>
-                        <FormControlLabel
-                          control={
-                            <Switch
-                              checked={sensor.enabled !== false}
-                              onChange={(e) => handleSensorChange(key, 'enabled', e.target.checked)}
-                              size="small"
-                            />
-                          }
-                          label={
-                            <Typography variant="caption" sx={{ fontSize: '12px', color: C.mute }}>
-                              {sensor.enabled !== false ? 'Enabled' : 'Disabled'}
-                            </Typography>
-                          }
-                        />
-                      </Box>
-
-                      <Box sx={{ display: 'flex', gap: 2, mb: 1 }}>
-                        <TextField
-                          label="Display Name"
-                          value={sensor.displayName || key}
-                          onChange={(e) => handleSensorChange(key, 'displayName', e.target.value)}
-                          fullWidth
-                          size="small"
-                          variant="outlined"
-                          disabled
-                        />
-
-                        <TextField
-                          label="Color"
-                          type="color"
-                          inputProps={{ style: { height: 44, width: 44, padding: 4, cursor: "pointer" } }}
-                          value={sensor.color || C.accent}
-                          onChange={(e) => handleSensorChange(key, 'color', e.target.value)}
-                          size="small"
-                          variant="outlined"
-                          sx={{ width: '120px' }}
-                          disabled
-                          InputProps={{
-                            startAdornment: (
-                              <InputAdornment position="start">
-                                <Box
-                                  sx={{
-                                    width: 16,
-                                    height: 16,
-                                    borderRadius: '50%',
-                                    bgcolor: sensor.color || C.accent,
-                                    border: '1px solid rgba(0,0,0,0.1)'
-                                  }}
-                                />
-                              </InputAdornment>
-                            ),
-                          }}
-                        />
-                      </Box>
-                    </Box>
-                  ))}
-                </>
-              )}
-            </>
-          )}
+        {sensorEntries.length === 0 && (
+          <Alert severity="info">No sensors yet. A sensor appears here after its first reading.</Alert>
+        )}
+        {active.length > 0 && (
+          <>
+            <Typography component="h3" sx={{ fontSize: 14, fontWeight: 600, color: C.mute, mb: 1.5 }}>Active Sensors ({active.length})</Typography>
+            <Box component="ul" sx={GRID}>{active.map(card(false))}</Box>
+          </>
+        )}
+        {off.length > 0 && (
+          <Box sx={{ mt: active.length ? 2 : 0 }}>
+            <Button fullWidth onClick={() => setOffOpen((o) => !o)} aria-expanded={offOpen || offChanged}
+              endIcon={<ExpandMore sx={{ transform: offOpen || offChanged ? 'rotate(180deg)' : 'none', transition: `transform ${MOTION.base} ${MOTION.ease}` }} />}
+              sx={{ minHeight: 48, justifyContent: 'space-between', px: 2, borderRadius: RADIUS.control, border: `1px solid ${C.line}`, color: C.ink, textTransform: 'none', fontWeight: 700 }}>
+              Disabled Sensors ({off.length})
+            </Button>
+            <Collapse in={offOpen || offChanged} unmountOnExit>
+              <Box component="ul" sx={{ ...GRID, pt: 1.5 }}>{off.map(card(true))}</Box>
+            </Collapse>
+          </Box>
+        )}
       </Panel>
 
-      {/* Comfort ranges */}
-      <ComfortRanges sensorConfig={sensorConfig} canEdit={ownerOk} onRefresh={onRefresh} />
-
-      {/* Device Control */}
-      <Panel title="Device" i={3} sx={{ mb: 2.5 }}>
-          <Typography variant="body2" sx={{ fontSize: 14, lineHeight: 1.5, color: C.mute, mb: 1.5 }}>
-            Remotely restart the monitor on the Pi (e.g. if the receiver seems stuck).
-            Takes effect within a few minutes — only while the Pi is online.
-          </Typography>
-          <Button
-            variant="outlined"
-            startIcon={<RestartAlt />}
-            onClick={() => setRestartOpen(true)}
-            sx={{
-              borderColor: C.warn, color: C.warn, textTransform: 'none', fontWeight: 600,
-              '&:hover': { borderColor: C.warn, bgcolor: C.warnSoft },
-            }}
-          >
-            Restart Monitor
-          </Button>
-          {restartStatus && (
-            <Alert severity={restartStatus.severity} sx={{ mt: 1.5 }}>
-              {restartStatus.text}
-            </Alert>
-          )}
-
-          <Divider sx={{ my: 2 }} />
-
-          <Typography variant="body2" sx={{ fontSize: 14, lineHeight: 1.5, color: C.mute, mb: 1.5 }}>
-            If no sensor is reporting and a restart doesn't help, reset the receiver itself.
-            This is the software version of unplugging and replugging the USB dongle — which a
-            restart, and even a reboot, can't do because the Pi keeps its USB ports powered.
-          </Typography>
-          <Button
-            variant="outlined"
-            startIcon={<UsbOff />}
-            onClick={() => setSdrOpen(true)}
-            sx={{
-              borderColor: C.alert, color: C.alert, textTransform: 'none', fontWeight: 600,
-              '&:hover': { borderColor: C.alert, bgcolor: C.alertSoft },
-            }}
-          >
-            Reset Receiver (USB)
-          </Button>
-          {sdrStatus && (
-            <Alert severity={sdrStatus.severity} sx={{ mt: 1.5 }}>
-              {sdrStatus.text}
-            </Alert>
-          )}
-      </Panel>
-
-      {/* Action Buttons */}
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, mb: 2, '& > button': { flex: '1 1 180px' } }}>
-        <Button
-          variant="contained"
-          startIcon={saving ? <CircularProgress size={16} color="inherit" /> : <Save />}
-          onClick={handleSave}
-          disabled={!hasChanges || saving}
-          sx={{
-            bgcolor: C.accent,
-            color: 'white',
-            textTransform: 'none',
-            fontWeight: 600,
-            '&:hover': {
-              bgcolor: C.accentHover
-            },
-            '&.Mui-disabled': {
-              bgcolor: C.faint,
-              color: 'white'
-            }
-          }}
-        >
-          {saving ? 'Saving…' : 'Save changes'}
-        </Button>
-
-        <Button
-          variant="outlined"
-          startIcon={<Refresh />}
-          onClick={handleRefresh}
-          sx={{
-            borderColor: C.accent,
-            color: C.accent,
-            textTransform: 'none',
-            fontWeight: 600,
-            '&:hover': {
-              borderColor: C.accent,
-              bgcolor: C.accentSoft
-            }
-          }}
-        >
-          Refresh Data
-        </Button>
-      </Box>
-
-      {hasChanges && (
-        <Alert severity="warning" sx={{ mb: 2 }}>
-          You have unsaved changes. Select Save changes to sync them.
-        </Alert>
+      {sensorEntries.length > 0 && (
+        <SaveBar state={saveState} changed={changedIds.length} reason={reason} onSave={handleSave}
+          onDiscard={() => { setEdits({}); setSaveState('idle'); }} />
       )}
 
-      <Alert severity="info">
-        Changes are saved to the house database and apply right after you save.
-      </Alert>
+      <ComfortRanges sensorConfig={sensorConfig} canEdit={ownerOk} onRefresh={onRefresh} />
 
-      {/* Restart confirmation */}
+      <DeviceControls
+        restart={{ sending: sending === 'restart', onPress: () => setRestartOpen(true), command: restartCmd, status: describeRestart(restartCmd, lastReadingSec) }}
+        reset={{ sending: sending === 'sdr', onPress: () => setSdrOpen(true), command: sdrCmd, status: describeSdrReset(sdrCmd, lastReadingSec) }}
+      />
+
       <Dialog open={restartOpen} onClose={() => setRestartOpen(false)}>
         <DialogTitle sx={{ fontSize: '17px', fontWeight: 600 }}>Restart the monitor?</DialogTitle>
         <DialogContent>
@@ -681,18 +300,14 @@ const Settings = ({ sensorConfig, latest, onRefresh }) => {
         </DialogActions>
       </Dialog>
 
-      {/* Snackbar for notifications */}
       <Snackbar
         open={snackbar.open}
         autoHideDuration={6000}
         onClose={() => setSnackbar({ ...snackbar, open: false })}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        sx={{ bottom: { xs: 80 } }}
       >
-        <Alert
-          onClose={() => setSnackbar({ ...snackbar, open: false })}
-          severity={snackbar.severity}
-          sx={{ width: '100%' }}
-        >
+        <Alert onClose={() => setSnackbar({ ...snackbar, open: false })} severity={snackbar.severity} sx={{ width: '100%' }}>
           {snackbar.message}
         </Alert>
       </Snackbar>
@@ -710,7 +325,7 @@ function OwnerNotice() {
     'not-owner': 'Your Hive account can look but not change settings. Ask the household to add you.',
     unavailable: 'Changing settings isn’t available right now. Looking still works.',
   }[status];
-  return <Alert severity="info" sx={{ mb: 2 }}>{text}</Alert>;
+  return <Alert severity="info" sx={{ mb: 2.5, borderRadius: '16px' }}>{text}</Alert>;
 }
 
 export default Settings;
