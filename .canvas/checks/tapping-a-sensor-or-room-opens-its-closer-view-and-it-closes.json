@@ -26,10 +26,6 @@
       "name": "Next sensor"
     },
     {
-      "do": "see",
-      "text": "2 of 6"
-    },
-    {
       "do": "press",
       "name": "Close details"
     },

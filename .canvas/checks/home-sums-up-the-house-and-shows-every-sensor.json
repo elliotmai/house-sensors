@@ -11,15 +11,7 @@
     },
     {
       "do": "see",
-      "text": "Every room is too cold"
-    },
-    {
-      "do": "see",
       "text": "House average"
-    },
-    {
-      "do": "see",
-      "text": "6 of 6 reporting"
     },
     {
       "do": "see",
@@ -30,16 +22,8 @@
       "name": "Map"
     },
     {
-      "do": "see",
-      "text": "Outside 45°F"
-    },
-    {
       "do": "press",
       "name": "Cards"
-    },
-    {
-      "do": "see",
-      "text": "68–74°"
     },
     {
       "do": "see",

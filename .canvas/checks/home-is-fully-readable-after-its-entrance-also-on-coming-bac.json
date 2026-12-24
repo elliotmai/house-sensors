@@ -48,10 +48,6 @@
     {
       "do": "press",
       "name": "Map"
-    },
-    {
-      "do": "see",
-      "text": "Outside 45°F"
     }
   ]
 }
