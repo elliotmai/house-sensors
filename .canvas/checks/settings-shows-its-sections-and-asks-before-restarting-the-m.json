@@ -1,0 +1,45 @@
+{
+  "name": "Settings shows its sections and asks before restarting the monitor",
+  "steps": [
+    {
+      "do": "open",
+      "path": "/"
+    },
+    {
+      "do": "press",
+      "name": "Got it"
+    },
+    {
+      "do": "press",
+      "name": "Settings"
+    },
+    {
+      "do": "see",
+      "text": "Comfort ranges"
+    },
+    {
+      "do": "see",
+      "text": "House rooms default"
+    },
+    {
+      "do": "press",
+      "name": "Restart Monitor"
+    },
+    {
+      "do": "see",
+      "text": "Restart the monitor?"
+    },
+    {
+      "do": "press",
+      "name": "Cancel"
+    },
+    {
+      "do": "see",
+      "text": "Save changes"
+    },
+    {
+      "do": "see",
+      "text": "Refresh Data"
+    }
+  ]
+}

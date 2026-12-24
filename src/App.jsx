@@ -201,7 +201,7 @@ function App() {
       case 2:
         return <Stats sensorConfig={data.sensorConfig} latest={data.latest} comfortDefaults={data.comfortDefaults} />;
       case 3:
-        return <Logs logs={data.logs} />;
+        return <Logs logs={data.logs} loading={!historyReady} onRetry={refreshData} />;
       case 4:
         return <Settings sensorConfig={data.sensorConfig} latest={data.latest} onRefresh={refreshData} />;
       default:

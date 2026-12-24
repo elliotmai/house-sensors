@@ -412,7 +412,7 @@ export const fetchLogs = async () => {
       .sort((a, b) => (b.unix_timestamp || 0) - (a.unix_timestamp || 0)); // newest first
   } catch (error) {
     console.error('Logs fetch error:', error);
-    return [];
+    return Object.assign([], { failed: true }); // empty, and Logs can say why
   }
 };
 
